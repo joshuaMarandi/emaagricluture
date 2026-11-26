@@ -1,26 +1,269 @@
 @import "tailwindcss";
 
+/* =========================================================================
+   EMA AGRICULTURE — DESIGN TOKENS
+   Brand colours are sampled from the official logo (public/brand/logo.pdf):
+     leaf   #9DB641  — tractor body + "EMA" lettering
+     char   #3C3C3C  — wheels + swoosh
+   Supporting colours were chosen to harmonise with them (see README → Design).
+   Change a value here and it updates the whole site (and the 3D scene, which
+   reads the same values from lib/brand.ts).
+   ========================================================================= */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Brand */
+  --ema-leaf: #9db641;
+  --ema-charcoal: #3c3c3c;
+
+  /* Leaf scale (generated around the logo green) */
+  --ema-leaf-50: #f6f9ec;
+  --ema-leaf-100: #ebf2d3;
+  --ema-leaf-200: #d8e6a9;
+  --ema-leaf-300: #c1d676;
+  --ema-leaf-400: #abc555;
+  --ema-leaf-500: #9db641;
+  --ema-leaf-600: #7e9530;
+  --ema-leaf-700: #5f7226;
+  --ema-leaf-800: #44531e;
+  --ema-leaf-900: #2c3714;
+
+  /* Deep forest — text-safe green for headings and buttons (AA on white) */
+  --ema-forest: #3e5c1e;
+  --ema-forest-deep: #243812;
+
+  /* Accents */
+  --ema-gold: #d9a33a; /* warm harvest gold */
+  --ema-gold-soft: #f6e7c4;
+  --ema-soil: #7b5534; /* deep soil brown */
+
+  /* Neutrals / surfaces */
+  --ema-ink: #1d2318;
+  --ema-muted: #5e6657;
+  --ema-line: #e6e9df;
+  --ema-cream: #fbfaf4;
+  --ema-mist: #f2f5ea;
+  --ema-white: #ffffff;
+
+  /* Effects */
+  --ema-shadow-soft: 0 1px 2px rgb(29 35 24 / 0.04), 0 8px 24px -8px rgb(29 35 24 / 0.1);
+  --ema-shadow-lift: 0 2px 4px rgb(29 35 24 / 0.04), 0 24px 48px -16px rgb(62 92 30 / 0.22);
+  --ema-glass: rgb(255 255 255 / 0.62);
+  --ema-glass-border: rgb(255 255 255 / 0.75);
+  --ema-shine: linear-gradient(135deg, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 55%);
+
+  /* Spacing rhythm */
+  --ema-section-y: clamp(4.5rem, 9vw, 9rem);
+  --ema-gutter: clamp(1rem, 4vw, 2.5rem);
+  --ema-radius: 1.25rem;
+  --ema-radius-lg: 2rem;
+
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-leaf-50: var(--ema-leaf-50);
+  --color-leaf-100: var(--ema-leaf-100);
+  --color-leaf-200: var(--ema-leaf-200);
+  --color-leaf-300: var(--ema-leaf-300);
+  --color-leaf-400: var(--ema-leaf-400);
+  --color-leaf: var(--ema-leaf);
+  --color-leaf-500: var(--ema-leaf-500);
+  --color-leaf-600: var(--ema-leaf-600);
+  --color-leaf-700: var(--ema-leaf-700);
+  --color-leaf-800: var(--ema-leaf-800);
+  --color-leaf-900: var(--ema-leaf-900);
+  --color-forest: var(--ema-forest);
+  --color-forest-deep: var(--ema-forest-deep);
+  --color-gold: var(--ema-gold);
+  --color-gold-soft: var(--ema-gold-soft);
+  --color-soil: var(--ema-soil);
+  --color-charcoal: var(--ema-charcoal);
+  --color-ink: var(--ema-ink);
+  --color-muted: var(--ema-muted);
+  --color-line: var(--ema-line);
+  --color-cream: var(--ema-cream);
+  --color-mist: var(--ema-mist);
+
+  --font-display: var(--font-fraunces), "Georgia", serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --shadow-soft: var(--ema-shadow-soft);
+  --shadow-lift: var(--ema-shadow-lift);
+  --radius-card: var(--ema-radius);
+  --radius-panel: var(--ema-radius-lg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: auto; /* Lenis handles smoothness */
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--ema-cream);
+  color: var(--ema-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--ema-leaf-200);
+  color: var(--ema-forest-deep);
+}
+
+:focus-visible {
+  outline: 2.5px solid var(--ema-gold);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+@layer components {
+  .container-ema {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: var(--ema-gutter);
+  }
+  .section-y {
+    padding-block: var(--ema-section-y);
+  }
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ema-leaf-700);
+  }
+  .display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+    color: var(--ema-forest-deep);
+    font-variation-settings: "SOFT" 100, "opsz" 144;
+  }
+  /* Soft glossy glass card */
+  .glass {
+    position: relative;
+    background: var(--ema-glass);
+    border: 1px solid var(--ema-glass-border);
+    box-shadow: var(--ema-shadow-soft), inset 0 1px 0 rgb(255 255 255 / 0.9);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  }
+  .shine {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+  }
+  .shine::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--ema-shine);
+    opacity: 0.55;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .card-soft {
+    background: var(--ema-white);
+    border: 1px solid var(--ema-line);
+    border-radius: var(--ema-radius);
+    box-shadow: var(--ema-shadow-soft);
+    transition: box-shadow 0.4s ease, transform 0.4s ease;
+  }
+  .card-soft:hover {
+    box-shadow: var(--ema-shadow-lift);
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.875rem;
+    padding: 0 1.4rem;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, color 0.25s ease;
+    white-space: nowrap;
+  }
+  .btn:active {
+    transform: translateY(1px) scale(0.99);
+  }
+  .btn-primary {
+    background: linear-gradient(180deg, #4c6f25 0%, var(--ema-forest) 100%);
+    color: #fff;
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 10px 24px -10px rgb(62 92 30 / 0.7);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 16px 32px -12px rgb(62 92 30 / 0.8);
+    transform: translateY(-1px);
+  }
+  .btn-ghost {
+    background: rgb(255 255 255 / 0.7);
+    color: var(--ema-forest-deep);
+    border: 1px solid var(--ema-line);
+    backdrop-filter: blur(10px);
+  }
+  .btn-ghost:hover {
+    background: #fff;
+    border-color: var(--ema-leaf-300);
+  }
+  .btn-gold {
+    background: linear-gradient(180deg, #e6b24c 0%, var(--ema-gold) 100%);
+    color: var(--ema-forest-deep);
+    box-shadow: 0 10px 24px -12px rgb(217 163 58 / 0.9);
+  }
+  .field {
+    width: 100%;
+    min-height: 2.875rem;
+    border-radius: 0.9rem;
+    border: 1px solid var(--ema-line);
+    background: #fff;
+    padding: 0.7rem 0.95rem;
+    font-size: 1rem; /* 16px prevents iOS zoom */
+    color: var(--ema-ink);
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field:focus {
+    outline: none;
+    border-color: var(--ema-leaf-500);
+    box-shadow: 0 0 0 4px rgb(157 182 65 / 0.2);
+  }
+  .label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--ema-forest-deep);
+    margin-bottom: 0.35rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -44;
+  }
 }
