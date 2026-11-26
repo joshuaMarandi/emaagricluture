@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { antiTile, useSurface } from "../assets";
 import { InstancedTrees, type TreeInstance } from "../Trees";
+import { GrassTufts, type Tuft } from "../Grass";
 import { mulberry32, STAGE_X } from "../utils";
 
 function hash(x: number, y: number) {
@@ -103,10 +104,28 @@ export function Landscape({ density = 1 }: { density?: number }) {
     return list.map((t) => ({ ...t, y: terrainHeight(t.x, t.z) }));
   }, [density]);
 
+  /** Scattered savanna tufts, densest close to the story (where the camera is) and in clumps. */
+  const tufts = useMemo<Tuft[]>(() => {
+    const rnd = mulberry32(64);
+    const list: Tuft[] = [];
+    const target = Math.round(6500 * density);
+    let guard = 0;
+    while (list.length < target && guard++ < target * 6) {
+      const x = -45 + rnd() * 290;
+      const z = 14 - Math.pow(rnd(), 1.6) * 70;
+      if (keepClear(x, z)) continue;
+      // clumpy cover: skip where low-frequency noise says "bare ground"
+      if (noise(x * 0.18, z * 0.18) < 0.38 + rnd() * 0.2) continue;
+      list.push({ x, z, y: terrainHeight(x, z), s: 0.7 + rnd() * 0.8, dry: rnd() < 0.55 });
+    }
+    return list;
+  }, [density]);
+
   return (
     <group>
       <mesh geometry={geometry} material={material} receiveShadow />
       <InstancedTrees kind="acacia" items={acacias} detail={density >= 1 ? 1 : 0.6} castShadow={density >= 1} />
+      <GrassTufts items={tufts} treadmill={1e4} sway={0.25} />
     </group>
   );
 }

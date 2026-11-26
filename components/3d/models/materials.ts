@@ -8,15 +8,17 @@ import { addGrime } from "../assets";
 let cache: ReturnType<typeof build> | null = null;
 
 function build() {
-  const paint = (color: string, rough = 0.32, grime = 0) => {
+  // Working-machine paint: satin, not candy gloss. A thin, broken clearcoat plus a
+  // dusting of soil all over (heavier low down) is what stops it reading as plastic.
+  const paint = (color: string, rough = 0.42, grime = 0, dust = 0.5) => {
     const m = new THREE.MeshPhysicalMaterial({
       color,
       roughness: rough,
-      metalness: 0.08,
-      clearcoat: 1,
-      clearcoatRoughness: 0.12,
+      metalness: 0.05,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.38,
     });
-    if (grime > 0) addGrime(m, { height: grime, amount: 0.85 });
+    if (grime > 0) addGrime(m, { height: grime, amount: 0.85, dust });
     return m;
   };
   const metal = (color: string, rough: number, metalness = 0.9, grime = 0) => {
@@ -24,20 +26,20 @@ function build() {
     if (grime > 0) addGrime(m, { height: grime, amount: 0.9 });
     return m;
   };
-  const rubber = new THREE.MeshStandardMaterial({ color: "#1d1d1d", roughness: 0.88, metalness: 0 });
-  addGrime(rubber, { height: 0.9, color: "#5e3f26", amount: 0.7 });
+  const rubber = new THREE.MeshStandardMaterial({ color: "#272523", roughness: 0.95, metalness: 0 });
+  addGrime(rubber, { height: 0.6, color: "#6e4a2c", amount: 0.6, dust: 0.3 });
 
   return {
     // vehicles (grimed on the lower ~0.9 m like working machines)
-    bodyPaint: paint("#3f9c22", 0.28, 0.85), // EMA tractor green (bold)
-    bodyPaintClean: paint("#3f9c22", 0.26),
-    leafPaint: paint(brand.leaf, 0.3),
-    leafDarkPaint: paint(brand.leafDark, 0.38),
-    whitePaint: paint("#f5f5f0", 0.26),
-    whiteTruckPaint: paint("#f7f7f4", 0.22, 0.6),
-    goldPaint: paint(brand.gold, 0.3, 0.9),
-    goldPaintClean: paint(brand.gold, 0.3),
-    orangePaint: paint(brand.orange, 0.32),
+    bodyPaint: paint("#3a9123", 0.4, 0.85, 0.55), // EMA tractor green (bold, but real paint)
+    bodyPaintClean: paint("#3a9123", 0.36),
+    leafPaint: paint(brand.leaf, 0.4),
+    leafDarkPaint: paint(brand.leafDark, 0.45),
+    whitePaint: paint("#efeee8", 0.34),
+    whiteTruckPaint: paint("#f2f1ec", 0.3, 0.6, 0.35),
+    goldPaint: paint("#eda81c", 0.4, 0.9, 0.6),
+    goldPaintClean: paint(brand.gold, 0.36),
+    orangePaint: paint(brand.orange, 0.4),
     charcoal: metal("#262626", 0.55, 0.35, 0.8),
     chassis: metal("#1c1c1c", 0.6, 0.4, 1.1),
     rubber,

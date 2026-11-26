@@ -44,8 +44,17 @@ function tyreGeometry(r: number, w: number) {
 export const Wheel = forwardRef<THREE.Group, WheelProps>(function Wheel({ radius, width, rim = "gold", lugs = 24, dual = false, ...props }, ref) {
   const m = getMaterials();
   const lugRef = useRef<THREE.InstancedMesh>(null);
-  const count = lugs * 2;
-  const lugGeo = useMemo(() => new THREE.BoxGeometry(radius * 0.13, radius * 0.1, width * 0.5), [radius, width]);
+  // real ag tyres: many slim bars running at ~45° from the centreline out over the shoulder
+  const bars = Math.round(lugs * 1.35);
+  const count = bars * 2;
+  const lugGeo = useMemo(() => {
+    const g = new THREE.BoxGeometry(radius * 0.055, radius * 0.07, width * 0.6, 1, 1, 1);
+    // bevel the top edges a little by pinching the outer face
+    const p = g.getAttribute("position");
+    for (let i = 0; i < p.count; i++) if (p.getY(i) > 0) p.setX(i, p.getX(i) * 0.7);
+    g.computeVertexNormals();
+    return g;
+  }, [radius, width]);
   const tyre = useMemo(() => tyreGeometry(radius, width), [radius, width]);
 
   useLayoutEffect(() => {
@@ -53,18 +62,20 @@ export const Wheel = forwardRef<THREE.Group, WheelProps>(function Wheel({ radius
     if (!mesh) return;
     const o = new THREE.Object3D();
     let k = 0;
-    for (let i = 0; i < lugs; i++) {
-      const a = (i / lugs) * Math.PI * 2;
+    for (let i = 0; i < bars; i++) {
+      const a = (i / bars) * Math.PI * 2;
       for (const side of [-1, 1]) {
-        const aa = a + side * 0.06;
-        o.position.set(Math.cos(aa) * (radius * 0.955), Math.sin(aa) * (radius * 0.955), side * width * 0.23);
-        o.rotation.set(0, side * 0.6, aa);
+        const aa = a + side * (Math.PI / bars) * 0.5; // offset halves → chevron pattern
+        const rr = radius * 0.94;
+        o.position.set(Math.cos(aa) * rr, Math.sin(aa) * rr, side * width * 0.24);
+        o.rotation.set(0, 0, aa - Math.PI / 2);
+        o.rotateY(side * 0.72);
         o.updateMatrix();
         mesh.setMatrixAt(k++, o.matrix);
       }
     }
     mesh.instanceMatrix.needsUpdate = true;
-  }, [lugs, radius, width]);
+  }, [bars, radius, width]);
 
   const rimMat = rim === "gold" ? m.goldPaint : rim === "white" ? m.whitePaint : m.steel;
   const rimR = radius * 0.6;

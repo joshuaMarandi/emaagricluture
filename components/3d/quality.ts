@@ -13,12 +13,18 @@ export type QualitySettings = {
   density: number;
 };
 
+/**
+ * `?cinema=1`: offline capture mode (frames rendered for the scroll film). Speed
+ * doesn't matter there, so it maxes out shadows, AO, anti-aliasing and DoF.
+ */
+export const CINEMA = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("cinema");
+
 export const QUALITY: Record<Exclude<QualityTier, "low">, QualitySettings> = {
   high: {
     tier: "high",
-    dpr: [1, 1.75],
+    dpr: CINEMA ? [2, 2] : [1, 1.75],
     shadows: true,
-    shadowMapSize: 2048,
+    shadowMapSize: CINEMA ? 4096 : 2048,
     postprocessing: true,
     depthOfField: true,
     density: 1,
@@ -62,6 +68,7 @@ export function detectTier(): QualityTier {
   const params = new URLSearchParams(window.location.search);
   const forced = params.get("quality");
   if (forced === "low" || forced === "medium" || forced === "high") return forced;
+  if (CINEMA) return "high";
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return "low";
   if (nav.connection?.saveData) return "low";

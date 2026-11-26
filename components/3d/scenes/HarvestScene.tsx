@@ -11,6 +11,7 @@ import { CRATE, getCrateFill, getCrateShell } from "../models/Crate";
 import { Emitter, type EmitterConfig } from "../Particles";
 import { makeFieldMaterial, type FieldUniforms } from "../fieldMaterial";
 import { InstancedTrees, type TreeInstance } from "../Trees";
+import { GrassTufts, type Tuft } from "../Grass";
 import { mulberry32, STAGE_X } from "../utils";
 import { stageWeight } from "../story-store";
 import { useSurface } from "../assets";
@@ -60,6 +61,25 @@ export default function HarvestScene({ density = 1 }: { density?: number }) {
         });
       }
     });
+    return list;
+  }, [density]);
+
+  /**
+   * Grass: thick along both verges, a worn hump between the wheel tracks, and
+   * patchy cover on the orchard floor (thinner under the canopies).
+   */
+  const grass = useMemo<Tuft[]>(() => {
+    const rnd = mulberry32(31);
+    const list: Tuft[] = [];
+    const n = density >= 1 ? 1 : 0.5;
+    const add = (count: number, zMin: number, zMax: number, sMin: number, sMax: number, dryP: number) => {
+      for (let i = 0; i < count * n; i++)
+        list.push({ x: (rnd() * 2 - 1) * TREE_HALF, z: zMin + rnd() * (zMax - zMin), s: sMin + rnd() * (sMax - sMin), dry: rnd() < dryP });
+    };
+    add(900, -(LANE + VERGE + 0.6), -(LANE - 0.1), 0.7, 1.35, 0.45); // far verge
+    add(700, LANE - 0.1, LANE + VERGE + 4, 0.8, 1.5, 0.4); // near verge (big in frame)
+    add(260, -0.35, 0.35, 0.35, 0.6, 0.6); // centre hump between the tyre tracks
+    add(1400, -(LANE + VERGE + 30), -(LANE + VERGE + 0.6), 0.6, 1.2, 0.5); // orchard floor
     return list;
   }, [density]);
 
@@ -141,6 +161,7 @@ export default function HarvestScene({ density = 1 }: { density?: number }) {
         <planeGeometry args={[HALF * 2, LANE * 2]} />
       </mesh>
       <InstancedTrees kind="avocado" items={trees} detail={density >= 1 ? 1 : 0.6} treadmill={TREE_HALF} onUniforms={onTreeUniforms} />
+      <GrassTufts items={grass} treadmill={TREE_HALF} getOffset={getDistance} />
       <instancedMesh ref={shellRef} args={[getCrateShell(), crateMats.shell, crates.length]} frustumCulled={false} />
       <instancedMesh ref={fillRef} args={[getCrateFill(), crateMats.fruit, crates.length]} frustumCulled={false} />
 

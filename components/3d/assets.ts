@@ -111,7 +111,10 @@ float atNoise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
  * Mud / grime on machinery: blends toward a soil colour on lower parts (object
  * space Y) with noise, and roughens those areas. Cheap realism for vehicles.
  */
-export function addGrime(material: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial, opts: { height: number; color?: string; amount?: number }) {
+export function addGrime(
+  material: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial,
+  opts: { height: number; color?: string; amount?: number; /** 0-1 dusting over the whole surface */ dust?: number },
+) {
   const color = new THREE.Color(opts.color ?? "#6b4a2f");
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -119,6 +122,7 @@ export function addGrime(material: THREE.MeshStandardMaterial | THREE.MeshPhysic
     shader.uniforms.uGrimeColor = { value: color };
     shader.uniforms.uGrimeHeight = { value: opts.height };
     shader.uniforms.uGrimeAmount = { value: opts.amount ?? 0.75 };
+    shader.uniforms.uDust = { value: opts.dust ?? 0 };
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vGrimePos;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvGrimePos = (modelMatrix * vec4(position, 1.0)).xyz;");
@@ -127,7 +131,7 @@ export function addGrime(material: THREE.MeshStandardMaterial | THREE.MeshPhysic
         "#include <common>",
         /* glsl */ `#include <common>
 varying vec3 vGrimePos;
-uniform vec3 uGrimeColor; uniform float uGrimeHeight; uniform float uGrimeAmount;
+uniform vec3 uGrimeColor; uniform float uGrimeHeight; uniform float uGrimeAmount; uniform float uDust;
 float gHash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,45.164))) * 43758.5453); }
 float gNoise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
   float n000=gHash(i), n100=gHash(i+vec3(1,0,0)), n010=gHash(i+vec3(0,1,0)), n110=gHash(i+vec3(1,1,0));
@@ -141,10 +145,20 @@ float grimeMask(){
       )
       .replace(
         "#include <color_fragment>",
-        "#include <color_fragment>\nfloat gm = grimeMask();\ndiffuseColor.rgb = mix(diffuseColor.rgb, uGrimeColor * (0.75 + gNoise(vGrimePos*40.0)*0.4), gm);",
+        /* glsl */ `#include <color_fragment>
+float gm = grimeMask();
+// fine dust film: blotchy, lighter than wet mud, everywhere on the machine
+float gd = uDust * smoothstep(0.35, 0.95, gNoise(vGrimePos * 2.3) * 0.55 + gNoise(vGrimePos * 11.0) * 0.45) * 0.42;
+diffuseColor.rgb = mix(diffuseColor.rgb, uGrimeColor * 1.55, gd);
+diffuseColor.rgb = mix(diffuseColor.rgb, uGrimeColor * (0.75 + gNoise(vGrimePos*40.0)*0.4), gm);
+gm = max(gm, gd);`,
       )
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.95, gm);");
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.95, gm);")
+      .replace(
+        "#include <lights_physical_fragment>",
+        "#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= (1.0 - gm);\n#endif",
+      );
   };
-  material.customProgramCacheKey = () => `grime-${opts.height}-${opts.color}-${opts.amount}`;
+  material.customProgramCacheKey = () => `grime-${opts.height}-${opts.color}-${opts.amount}-${opts.dust ?? 0}`;
   return material;
 }
