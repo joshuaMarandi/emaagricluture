@@ -20,21 +20,143 @@ const FRONT_R = 0.62;
 const REAR_X = -1.05;
 const FRONT_X = 1.7;
 
-/** Side profile of the bonnet (x forward, y up), extruded across the width. */
+/* ---------- bonnet: lofted, tapering, crowned, with a rounded nose ---------- */
+const BONNET_X0 = -0.05;
+const BONNET_X1 = 2.55;
+const NOSE = 0.36; // length of the rounded nose
+const BONNET_BOTTOM = 0.98;
+/** half-width of the bonnet at x (tapers toward the nose, as on real tractors) */
+const bonnetHalfW = (x: number) => 0.56 - (0.1 * Math.max(0, x)) / 2.2;
+const bonnetTop = (x: number) => 1.86 - (0.16 * THREE.MathUtils.clamp(x, 0, 2.2)) / 2.2;
+/** inset of the nose rounding at x (quarter circle) */
+const noseInset = (x: number) => {
+  const t = THREE.MathUtils.clamp((x - (BONNET_X1 - NOSE)) / NOSE, 0, 1);
+  return NOSE * (1 - Math.sqrt(1 - t * t));
+};
+/** surface point on the bonnet side at (x, y) — used to stick decals onto it */
+/** yaw of the bonnet side panels caused by the taper */
+const TAPER = Math.atan(0.1 / 2.2);
+export const bonnetSide =(x: number) => bonnetHalfW(x) - noseInset(x) * 0.5;
+
 function bonnetGeometry() {
-  const s = new THREE.Shape();
-  s.moveTo(-0.05, 0.98);
-  s.lineTo(2.25, 0.98);
-  s.quadraticCurveTo(2.5, 1.0, 2.52, 1.22);
-  s.lineTo(2.5, 1.52);
-  s.quadraticCurveTo(2.46, 1.66, 2.2, 1.7);
-  s.lineTo(0.2, 1.86);
-  s.quadraticCurveTo(-0.05, 1.88, -0.05, 1.7);
-  s.closePath();
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.98, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.07, bevelSegments: 4, curveSegments: 10 });
-  g.translate(0, 0, -0.49);
+  const STATIONS = 40;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const ring = (x: number) => {
+    const d = noseInset(x);
+    const w = bonnetHalfW(x) - d * 0.5;
+    const top = bonnetTop(x) - d * 0.6;
+    const bot = BONNET_BOTTOM + d * 0.05;
+    const rt = Math.min(0.2, (top - bot) * 0.45); // big radius on the top shoulders
+    const rb = 0.035;
+    // rounded rectangle, parametrised by perimeter: start bottom-centre, go +z side, top, -z side
+    const pts: [number, number][] = [];
+    const corner = (cy: number, cz: number, r: number, a0: number, a1: number, n: number) => {
+      for (let i = 0; i <= n; i++) {
+        const a = a0 + ((a1 - a0) * i) / n;
+        pts.push([cy + Math.sin(a) * r, cz + Math.cos(a) * r]);
+      }
+    };
+    // angle a: y = cy + sin(a)·r, z = cz + cos(a)·r
+    corner(bot + rb, w - rb, rb, -Math.PI / 2, 0, 3); // bottom +z
+    corner(top - rt, w - rt, rt, 0, Math.PI / 2, 12); // top +z shoulder
+    // crown across the top
+    for (let i = 1; i < 4; i++) {
+      const z = w - rt - ((2 * (w - rt)) * i) / 4;
+      pts.push([top + 0.025 * (1 - (z / (w - rt)) ** 2), z]);
+    }
+    corner(top - rt, -(w - rt), rt, Math.PI / 2, Math.PI, 12); // top -z shoulder
+    corner(bot + rb, -(w - rb), rb, Math.PI, Math.PI * 1.5, 3); // bottom -z
+    return pts.map(([y, z]) => [x, y, z] as const);
+  };
+  const rings: (readonly [number, number, number])[][] = [];
+  for (let s = 0; s <= STATIONS; s++) {
+    // denser stations on the nose
+    const t = s / STATIONS;
+    const x = t < 0.7 ? BONNET_X0 + (t / 0.7) * (BONNET_X1 - NOSE - BONNET_X0) : BONNET_X1 - NOSE + ((t - 0.7) / 0.3) * NOSE;
+    rings.push(ring(x));
+  }
+  const n = rings[0].length;
+  rings.forEach((r) => r.forEach((p) => pos.push(p[0], p[1], p[2])));
+  for (let s = 0; s < STATIONS; s++)
+    for (let i = 0; i < n - 1; i++) {
+      const a = s * n + i;
+      const b = (s + 1) * n + i;
+      idx.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  // close the bottom seam between the last and first perimeter points
+  for (let s = 0; s < STATIONS; s++) {
+    const a = s * n + (n - 1);
+    const b = (s + 1) * n + (n - 1);
+    const a0 = s * n;
+    const b0 = (s + 1) * n;
+    idx.push(a, b, a0, b, b0, a0);
+  }
+  // front cap (fan) + back cap
+  for (const [s, flip] of [
+    [STATIONS, true],
+    [0, false],
+  ] as const) {
+    const r = rings[s];
+    const cy = r.reduce((acc, p) => acc + p[1], 0) / n;
+    const c = pos.length / 3;
+    pos.push(r[0][0], cy, 0);
+    for (let i = 0; i < n; i++) {
+      const a = s * n + i;
+      const b = s * n + ((i + 1) % n);
+      if (flip) idx.push(c, b, a);
+      else idx.push(c, a, b);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/** Solid mudguard: an arc band with real thickness, extruded across the tyre width. */
+function fenderGeometry(r: number, thick: number, width: number, a0: number, a1: number) {
+  const s = new THREE.Shape();
+  s.absarc(0, 0, r + thick, a0, a1, false);
+  s.absarc(0, 0, r, a1, a0, true);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: width - 0.04, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2, curveSegments: 40 });
+  g.translate(0, 0, -(width - 0.04) / 2);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Honeycomb grille texture (painted once on a canvas). */
+let grilleTex: THREE.CanvasTexture | null = null;
+function getGrilleTexture() {
+  if (grilleTex) return grilleTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#0b0b0b";
+  g.fillRect(0, 0, 256, 256);
+  const R = 9;
+  for (let row = 0; row < 20; row++)
+    for (let col = 0; col < 18; col++) {
+      const x = col * R * 1.75 + (row % 2) * R * 0.875;
+      const y = row * R * 1.5;
+      g.beginPath();
+      for (let k = 0; k < 6; k++) {
+        const a = (Math.PI / 3) * k + Math.PI / 6;
+        g.lineTo(x + Math.cos(a) * R * 0.78, y + Math.sin(a) * R * 0.78);
+      }
+      g.closePath();
+      g.fillStyle = "#020202";
+      g.fill();
+      g.strokeStyle = "#3a3a3a";
+      g.lineWidth = 2;
+      g.stroke();
+    }
+  grilleTex = new THREE.CanvasTexture(c);
+  grilleTex.colorSpace = THREE.SRGBColorSpace;
+  grilleTex.wrapS = grilleTex.wrapT = THREE.RepeatWrapping;
+  return grilleTex;
 }
 
 /**
@@ -49,6 +171,14 @@ export function Tractor({ getDistance, withCultivator = true, clean = false, ...
   const body = useRef<THREE.Group>(null);
   const beacon = useRef<THREE.Mesh>(null);
   const bonnet = useMemo(() => bonnetGeometry(), []);
+  const rearFender = useMemo(() => fenderGeometry(REAR_R + 0.07, 0.07, 0.68, 0.22, 2.75), []);
+  const frontFender = useMemo(() => fenderGeometry(FRONT_R + 0.07, 0.05, 0.44, 0.45, 2.45), []);
+  const grilleMat = useMemo(() => {
+    const t = getGrilleTexture().clone();
+    t.repeat.set(2, 1);
+    t.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.55, metalness: 0.4, polygonOffset: true, polygonOffsetFactor: -2 });
+  }, []);
   const logo = useTexture("/brand/logo-sm.png");
   logo.colorSpace = THREE.SRGBColorSpace;
 
@@ -106,37 +236,45 @@ export function Tractor({ getDistance, withCultivator = true, clean = false, ...
         <RoundedBox args={[1.2, 0.42, 0.9]} radius={0.05} position={[1.55, 0.62, 0]} material={m.chassis} castShadow />
         {/* bonnet */}
         <mesh geometry={bonnet} material={paint} castShadow receiveShadow />
-        {/* bonnet side vents */}
-        {[-1, 1].map((s) =>
-          Array.from({ length: 7 }, (_, i) => (
-            <mesh key={`${s}-${i}`} position={[1.2 + i * 0.14, 1.36, s * 0.565]} material={m.chassis}>
-              <boxGeometry args={[0.06, 0.32, 0.015]} />
-            </mesh>
-          )),
-        )}
+        {/* bonnet side mesh panels (air intake) — follow the taper of the bonnet */}
+        {[-1, 1].map((s) => (
+          <mesh
+            key={`vent${s}`}
+            position={[1.62, 1.33, s * (bonnetSide(1.62) + 0.004)]}
+            rotation-y={(s < 0 ? Math.PI : 0) + s * TAPER}
+            material={grilleMat}
+          >
+            <planeGeometry args={[0.95, 0.3]} />
+          </mesh>
+        ))}
+        {/* dark lower skirt along the bonnet (panel break between paint and engine) */}
+        {[-1, 1].map((s) => (
+          <mesh key={`sk${s}`} position={[1.15, 1.03, s * (bonnetSide(1.15) + 0.003)]} rotation-y={(s < 0 ? Math.PI : 0) + s * TAPER} material={m.chassis}>
+            <planeGeometry args={[2.3, 0.07]} />
+          </mesh>
+        ))}
+        {/* gold pin-stripe on the shoulder */}
+        {[-1, 1].map((s) => (
+          <mesh key={`ps${s}`} position={[1.0, 1.5, s * (bonnetSide(1.0) + 0.004)]} rotation-y={(s < 0 ? Math.PI : 0) + s * TAPER} rotation-z={-0.04 * s} material={m.goldPaintClean}>
+            <planeGeometry args={[1.8, 0.025]} />
+          </mesh>
+        ))}
         {/* EMA logo decals on bonnet sides */}
         {[-1, 1].map((s) => (
-          <mesh key={`logo${s}`} position={[0.55, 1.42, s * 0.567]} rotation-y={s < 0 ? Math.PI : 0}>
-            <planeGeometry args={[0.72, 0.35]} />
-            <meshStandardMaterial map={logo} transparent roughness={0.3} polygonOffset polygonOffsetFactor={-2} />
+          <mesh key={`logo${s}`} position={[0.5, 1.3, s * (bonnetSide(0.5) + 0.005)]} rotation-y={(s < 0 ? Math.PI : 0) + s * TAPER}>
+            <planeGeometry args={[0.66, 0.32]} />
+            <meshStandardMaterial map={logo} transparent roughness={0.4} polygonOffset polygonOffsetFactor={-2} />
           </mesh>
         ))}
-        {/* grille + headlights */}
-        <mesh position={[2.565, 1.27, 0]} material={m.chassis}>
-          <boxGeometry args={[0.04, 0.48, 0.8]} />
+        {/* nose: honeycomb grille + slim LED headlights + badge */}
+        <mesh position={[BONNET_X1 + 0.004, 1.19, 0]} rotation-y={Math.PI / 2} material={grilleMat}>
+          <planeGeometry args={[0.46, 0.3]} />
         </mesh>
-        {Array.from({ length: 6 }, (_, i) => (
-          <mesh key={i} position={[2.59, 1.07 + i * 0.08, 0]} material={m.darkSteel}>
-            <boxGeometry args={[0.02, 0.025, 0.76]} />
-          </mesh>
-        ))}
         {[-1, 1].map((s) => (
-          <group key={`hl${s}`} position={[2.58, 1.6, s * 0.32]}>
-            <mesh rotation-z={-Math.PI / 2} material={m.chrome}>
-              <cylinderGeometry args={[0.085, 0.085, 0.04, 20]} />
-            </mesh>
-            <mesh position-x={0.022} rotation-z={-Math.PI / 2} material={m.headlight}>
-              <cylinderGeometry args={[0.068, 0.068, 0.01, 20]} />
+          <group key={`hl${s}`} position={[BONNET_X1 + 0.006, 1.42, s * 0.16]}>
+            <RoundedBox args={[0.02, 0.075, 0.17]} radius={0.008} material={m.chrome} />
+            <mesh position-x={0.011} rotation-y={Math.PI / 2} material={m.headlight}>
+              <planeGeometry args={[0.15, 0.05]} />
             </mesh>
           </group>
         ))}
@@ -145,11 +283,9 @@ export function Tractor({ getDistance, withCultivator = true, clean = false, ...
           <RoundedBox key={`w${i}`} args={[0.36, 0.42, 0.12]} radius={0.03} position={[2.82, 0.72, -0.36 + i * 0.145]} material={m.chassis} castShadow />
         ))}
         <RoundedBox args={[0.2, 0.18, 0.92]} radius={0.04} position={[2.72, 0.98, 0]} material={paint} />
-        {/* front mudguards */}
+        {/* front mudguards (solid, with thickness) */}
         {[-1, 1].map((s) => (
-          <mesh key={`fg${s}`} position={[FRONT_X, FRONT_R + 0.05, s * 0.86]} rotation={[Math.PI / 2, 0, 0]} material={paint} castShadow>
-            <cylinderGeometry args={[FRONT_R + 0.1, FRONT_R + 0.1, 0.42, 28, 1, true, Math.PI * 0.62, Math.PI * 0.7]} />
-          </mesh>
+          <mesh key={`fg${s}`} geometry={frontFender} position={[FRONT_X, FRONT_R, s * 0.86]} material={paint} castShadow />
         ))}
 
         {/* exhaust with rain cap */}
@@ -166,9 +302,7 @@ export function Tractor({ getDistance, withCultivator = true, clean = false, ...
         {/* rear fenders, joined to the cab */}
         {[-1, 1].map((s) => (
           <group key={`rf${s}`}>
-            <mesh position={[REAR_X, REAR_R, s * 1.0]} rotation={[Math.PI / 2, 0, 0]} material={paint} castShadow>
-              <cylinderGeometry args={[REAR_R + 0.13, REAR_R + 0.13, 0.64, 40, 1, true, Math.PI * 0.6, Math.PI * 0.85]} />
-            </mesh>
+            <mesh geometry={rearFender} position={[REAR_X, REAR_R, s * 1.0]} material={paint} castShadow receiveShadow />
             <mesh position={[REAR_X - 0.75, 1.5, s * 1.25]} material={m.amber}>
               <boxGeometry args={[0.08, 0.06, 0.12]} />
             </mesh>
