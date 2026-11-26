@@ -8,6 +8,8 @@ import { getMaterials } from "../models/materials";
 import { mulberry32, STAGE_X } from "../utils";
 import { useSurface } from "../assets";
 import { Truck } from "../models/Truck";
+import { getHazardTexture, makeSignTexture } from "../models/shapes";
+import { GrassTufts, type Tuft } from "../Grass";
 import { stageWeight } from "../story-store";
 import { brand } from "@/lib/brand";
 
@@ -38,7 +40,36 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
   const roof = useSurface("corrugated", [10, 6]);
   const yard = useSurface("asphalt", [6, 6]);
   const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ map: wall.map, normalMap: wall.normalMap, roughness: 0.5, metalness: 0.45 }), [wall]);
-  const roofMat = useMemo(() => new THREE.MeshStandardMaterial({ map: roof.map, normalMap: roof.normalMap, roughness: 0.4, metalness: 0.7, color: "#eef0f2" }), [roof]);
+  const roofMat = useMemo(() => new THREE.MeshStandardMaterial({ map: roof.map, normalMap: roof.normalMap, roughness: 0.5, metalness: 0.4, color: "#f4f5f6" }), [roof]);
+  const hazard = useMemo(() => {
+    const t = getHazardTexture().clone();
+    t.repeat.set(1, 6);
+    t.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
+  }, []);
+  const bollardMat = useMemo(() => {
+    const t = getHazardTexture().clone();
+    t.repeat.set(2, 2);
+    t.needsUpdate = true;
+    return new THREE.MeshStandardMaterial({ map: t, roughness: 0.55 });
+  }, []);
+  // far door (z −6.6) is dock 2, the one nearest the camera is dock 1
+  const signs = useMemo(() => [makeSignTexture("DOCK 2"), makeSignTexture("DOCK 1")], []);
+
+  // grass around the building and yard (not on floors, asphalt or the approach)
+  const grass = useMemo<Tuft[]>(() => {
+    const rnd = mulberry32(88);
+    const list: Tuft[] = [];
+    let guard = 0;
+    while (list.length < 1800 * density && guard++ < 20000) {
+      const x = -34 + rnd() * 68;
+      const z = -16 + rnd() * 30;
+      if (x > -15.5 && x < 15.5 && z > -11.5 && z < 7.5) continue; // building
+      if (x > 13 && z > -18 && z < 14) continue; // dock, yard
+      list.push({ x, z, s: 0.6 + rnd() * 0.7, dry: rnd() < 0.55 });
+    }
+    return list;
+  }, [density]);
 
   const beltTex = useMemo(() => {
     const c = document.createElement("canvas");
@@ -247,6 +278,68 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
       <Truck position={[20.05, 0, -6.6]} />
       <Truck position={[20.05, 0, 0.3]} doorsOpen />
       <DockForklift />
+
+      {/* ── exterior detail ── */}
+      {/* roof edge trim (green fascia) + gutter along the dock side */}
+      <mesh position={[14.32, 6.62, -2]} material={m.leafDarkPaint}>
+        <boxGeometry args={[0.08, 0.42, 17.4]} />
+      </mesh>
+      <mesh position={[0, 6.62, -10.72]} material={m.leafDarkPaint}>
+        <boxGeometry args={[28.6, 0.42, 0.08]} />
+      </mesh>
+      <mesh position={[14.5, 6.42, -2]} rotation-x={Math.PI / 2} material={m.steel}>
+        <cylinderGeometry args={[0.13, 0.13, 17.4, 12, 1, true, Math.PI / 2, Math.PI]} />
+      </mesh>
+      {[-10.5, -3.15, 6.2].map((z) => (
+        <group key={`dp${z}`}>
+          <mesh position={[14.42, 3.2, z]} material={m.steel} castShadow>
+            <cylinderGeometry args={[0.06, 0.06, 6.4, 10]} />
+          </mesh>
+          <mesh position={[14.5, 0.12, z]} rotation-z={Math.PI / 2} material={m.steel}>
+            <cylinderGeometry args={[0.06, 0.06, 0.25, 10]} />
+          </mesh>
+        </group>
+      ))}
+      {/* dock canopies, lamps, hazard-striped jambs, signs, bollards */}
+      {[-6.6, 0.3].map((z, i) => (
+        <group key={`dock${z}`}>
+          <mesh position={[15.0, 4.95, z]} rotation-z={-0.12} material={roofMat} castShadow receiveShadow>
+            <boxGeometry args={[1.8, 0.08, 4.2]} />
+          </mesh>
+          {[-1.9, 1.9].map((dz) => (
+            <mesh key={dz} position={[14.9, 4.6, z + dz]} rotation-z={0.7} material={m.darkSteel}>
+              <boxGeometry args={[1.2, 0.06, 0.06]} />
+            </mesh>
+          ))}
+          {[-1, 1].map((s) => (
+            <mesh key={`jamb${s}`} position={[14.16, 2.08, z + s * 1.82]} rotation-y={Math.PI / 2} material={hazard}>
+              <planeGeometry args={[0.26, 2.05]} />
+            </mesh>
+          ))}
+          <mesh position={[14.17, 3.42, z]} rotation-y={Math.PI / 2}>
+            <planeGeometry args={[1.4, 0.55]} />
+            <meshStandardMaterial map={signs[i]} roughness={0.5} polygonOffset polygonOffsetFactor={-2} />
+          </mesh>
+          {/* swing-arm dock lamp */}
+          <group position={[14.2, 3.0, z - 2.15]}>
+            <mesh position={[0.35, 0, 0]} rotation-z={Math.PI / 2} material={m.darkSteel}>
+              <cylinderGeometry args={[0.025, 0.025, 0.7, 8]} />
+            </mesh>
+            <mesh position={[0.72, -0.06, 0]} rotation-z={-0.6} material={m.charcoal}>
+              <coneGeometry args={[0.13, 0.22, 16, 1, true]} />
+            </mesh>
+            <mesh position={[0.76, -0.12, 0]} material={m.headlight}>
+              <sphereGeometry args={[0.06, 12, 8]} />
+            </mesh>
+          </group>
+          {[-1, 1].map((s) => (
+            <mesh key={`bol${s}`} position={[16.6, 0.6, z + s * 2.1]} material={bollardMat} castShadow>
+              <cylinderGeometry args={[0.11, 0.11, 1.2, 16]} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      <GrassTufts items={grass} treadmill={1e4} sway={0.25} />
     </group>
   );
 }

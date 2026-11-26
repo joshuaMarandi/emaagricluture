@@ -6,6 +6,7 @@ import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { getMaterials } from "./materials";
 import { Wheel } from "./Wheel";
+import { getGrilleTexture } from "./shapes";
 
 type TractorProps = Omit<ThreeElements["group"], "ref"> & {
   /** returns distance travelled (world units) — drives wheel spin + body bounce */
@@ -125,38 +126,6 @@ function fenderGeometry(r: number, thick: number, width: number, a0: number, a1:
   g.translate(0, 0, -(width - 0.04) / 2);
   g.computeVertexNormals();
   return g;
-}
-
-/** Honeycomb grille texture (painted once on a canvas). */
-let grilleTex: THREE.CanvasTexture | null = null;
-function getGrilleTexture() {
-  if (grilleTex) return grilleTex;
-  const c = document.createElement("canvas");
-  c.width = c.height = 256;
-  const g = c.getContext("2d")!;
-  g.fillStyle = "#0b0b0b";
-  g.fillRect(0, 0, 256, 256);
-  const R = 9;
-  for (let row = 0; row < 20; row++)
-    for (let col = 0; col < 18; col++) {
-      const x = col * R * 1.75 + (row % 2) * R * 0.875;
-      const y = row * R * 1.5;
-      g.beginPath();
-      for (let k = 0; k < 6; k++) {
-        const a = (Math.PI / 3) * k + Math.PI / 6;
-        g.lineTo(x + Math.cos(a) * R * 0.78, y + Math.sin(a) * R * 0.78);
-      }
-      g.closePath();
-      g.fillStyle = "#020202";
-      g.fill();
-      g.strokeStyle = "#3a3a3a";
-      g.lineWidth = 2;
-      g.stroke();
-    }
-  grilleTex = new THREE.CanvasTexture(c);
-  grilleTex.colorSpace = THREE.SRGBColorSpace;
-  grilleTex.wrapS = grilleTex.wrapT = THREE.RepeatWrapping;
-  return grilleTex;
 }
 
 /**

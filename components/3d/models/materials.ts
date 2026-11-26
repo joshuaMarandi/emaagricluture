@@ -27,7 +27,7 @@ function build() {
     return m;
   };
   const rubber = new THREE.MeshStandardMaterial({ color: "#272523", roughness: 0.95, metalness: 0 });
-  addGrime(rubber, { height: 0.6, color: "#6e4a2c", amount: 0.6, dust: 0.3 });
+  addGrime(rubber, { height: 0.45, color: "#4f3a28", amount: 0.4, dust: 0.25 });
 
   return {
     // vehicles (grimed on the lower ~0.9 m like working machines)
