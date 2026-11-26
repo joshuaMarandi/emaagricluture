@@ -44,3 +44,6 @@ next-env.d.ts
 
 # local dev data store (used when Supabase is not configured)
 /.data/
+
+# local dev uploads (Supabase Storage is used in production)
+/public/uploads/

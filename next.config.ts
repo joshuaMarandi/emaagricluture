@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["@react-three/drei", "framer-motion"],
+    // admin photo uploads (validated to ≤ 5 MB in the action) + multipart overhead
+    serverActions: { bodySizeLimit: "6mb" },
   },
   turbopack: {
     rules: {
