@@ -33,6 +33,8 @@ type UIState = {
   ready: boolean;
   loadProgress: number;
   tier: QualityTier;
+  /** true once the client has detected the device tier */
+  tierKnown: boolean;
   setStage: (s: number) => void;
   setReady: (r: boolean) => void;
   setLoadProgress: (p: number) => void;
@@ -45,8 +47,9 @@ export const useStoryUI = create<UIState>((set) => ({
   ready: false,
   loadProgress: 0,
   tier: "high",
+  tierKnown: false,
   setStage: (stage) => set((s) => (s.stage === stage ? s : { stage })),
   setReady: (ready) => set({ ready }),
   setLoadProgress: (loadProgress) => set((s) => ({ loadProgress: Math.max(s.loadProgress, loadProgress) })),
-  setTier: (tier) => set({ tier }),
+  setTier: (tier) => set({ tier, tierKnown: true }),
 }));

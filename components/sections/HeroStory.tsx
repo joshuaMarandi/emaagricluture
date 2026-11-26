@@ -31,7 +31,7 @@ export function HeroStory({ hero, story }: Props) {
   const tier = useStoryUI((s) => s.tier);
   const ready = useStoryUI((s) => s.ready);
   const loadProgress = useStoryUI((s) => s.loadProgress);
-  const [tierKnown, setTierKnown] = useState(false);
+  const tierKnown = useStoryUI((s) => s.tierKnown);
   const [loadCanvas, setLoadCanvas] = useState(false);
   const [inView, setInView] = useState(true);
 
@@ -39,7 +39,6 @@ export function HeroStory({ hero, story }: Props) {
   useEffect(() => {
     const t = detectTier();
     useStoryUI.getState().setTier(t);
-    setTierKnown(true);
     if (t === "low") return;
     useStoryUI.getState().setLoadProgress(0.1);
     // 2. defer the 3D bundle until the page has painted (keeps LCP fast)

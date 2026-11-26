@@ -1,36 +1,222 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# EMA Agriculture — website & online shop
 
-## Getting Started
+A cinematic, 3D scroll-story website for **EMA Agriculture Ltd** (Morogoro, Tanzania)
+with an online shop, mobile-money checkout, B2B/export inquiries and an admin dashboard.
 
-First, run the development server:
+- **Stack:** Next.js 16 (App Router) · TypeScript · Tailwind CSS v4 · three.js / React Three Fiber / drei ·
+  GSAP ScrollTrigger + Lenis · Framer Motion · Supabase (Postgres, Auth, Storage) · Zod
+- **Story:** Farm → Harvest → Process → Export → Partner, driven by scroll, with a 2D fallback.
+- **Shop:** TZS pricing, variants and stock, cart, checkout with M-Pesa / Mixx by Yas (Tigo Pesa) /
+  Airtel Money / Halopesa / card through a swappable payment-provider layer.
+
+---
+
+## 1. Quick start (no accounts needed)
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # optional — defaults work for local testing
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Without Supabase keys the app automatically uses a **local JSON data store** in `.data/`
+(seeded with the starter catalogue) and the **mock payment provider**, so you can test the
+whole flow immediately:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Shop → add products → Checkout → pick M-Pesa → **Pay**.
+2. In the "Approve on your phone" dialog click **Open payment simulator** → *Enter PIN & approve*.
+   The simulator sends a signed webhook exactly like a real gateway; the order becomes **paid**,
+   stock is decremented and the confirmation page appears.
+3. Admin: <http://localhost:3000/admin> — password is `ADMIN_DEV_PASSWORD` (default `ema-admin-dev`).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Delete `.data/` to reset the local store.
 
-## Learn More
+Useful URL flags for the home page: `?quality=low|medium|high` forces a 3D quality tier
+(`low` = 2D illustrated story).
 
-To learn more about Next.js, take a look at the following resources:
+## 2. Scripts
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm run lint` | ESLint |
+| `npx tsc --noEmit` | Type-check |
+| `node --experimental-strip-types scripts/generate-seed-sql.ts` | Regenerate `supabase/seed.sql` from `lib/data/seed.ts` |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 3. Environment variables
 
-## Deploy on Vercel
+See **`.env.example`** for the full, commented list. The important ones:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | public | Canonical URL — used for webhooks, redirects, sitemap, OG |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | public | Supabase project |
+| `SUPABASE_SERVICE_ROLE_KEY` | **server only** | Writes orders/payments, admin actions |
+| `PAYMENT_PROVIDER` | server | `mock` \| `selcom` \| `snippe` \| `payme` |
+| `SELCOM_*`, `SNIPPE_*`, `PAYME_*` | server | Gateway credentials |
+| `MOCK_WEBHOOK_SECRET` | server | Signs mock webhooks |
+| `ADMIN_DEV_PASSWORD`, `ADMIN_SESSION_SECRET` | server | Admin login when Supabase is not configured |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | public | Click-to-chat number |
+| `ORDERS_EMAIL`, `NOTIFY_WEBHOOK_URL` | server | Notifications |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Secrets are never read in client components. Production builds refuse the local data store and
+the mock provider unless `ALLOW_LOCAL_DATA` / `ALLOW_MOCK_PAYMENTS` are explicitly set.
+
+## 4. Supabase setup
+
+1. Create a project at <https://supabase.com> (choose a region close to East Africa, e.g. `eu-central` or `ap-south`).
+2. In **SQL editor**, run `supabase/migrations/20261126000000_init.sql`, then `supabase/seed.sql`.
+   (Or with the CLI: `supabase link` → `supabase db push` → `psql … -f supabase/seed.sql`.)
+   This creates all tables, **Row Level Security** policies, the `product-images` storage bucket and
+   the `commit_order_stock` / `admin_stats` functions.
+3. Copy the URL, anon key and service-role key into `.env.local`.
+4. **Create the first admin:** Authentication → Users → *Add user* (email + password), then in SQL:
+   ```sql
+   insert into public.user_roles (user_id, role)
+   select id, 'admin' from auth.users where email = 'you@emaagriculture.co.tz';
+   ```
+   Further admins/staff can be granted from **Admin → Settings**.
+
+**Security model**
+
+| Table | anon (public) | admin/staff |
+| --- | --- | --- |
+| categories, products (active), variants, images, partners (active), site_content | read | all |
+| inquiries, education_signups | insert | all |
+| customers, orders, order_items, payments, user_roles | — | all |
+
+Orders are created by the server (service role) only after Zod validation and **server-side
+re-pricing** from the database, so a customer can never set their own price. This is deliberately
+stricter than letting anonymous users insert orders directly.
+
+## 5. Payments — how to swap providers
+
+All gateway code lives in `lib/payments/`:
+
+```
+lib/payments/
+  types.ts                  ← PaymentProvider interface
+  index.ts                  ← registry; PAYMENT_PROVIDER picks one
+  providers/mock.ts         ← local simulator (signed webhooks)
+  providers/selcom.ts       ← Selcom Checkout API (HMAC-signed requests + webhook verification)
+  providers/generic-hosted.ts ← configurable adapter used for Snippe and Payme Africa
+```
+
+**Flow:** `POST /api/checkout` → validate + re-price + create order (`pending`) →
+`provider.initiate()` → mobile money: USSD push + "approve on your phone" dialog that polls
+`/api/orders/[number]`; card: redirect to the hosted page → gateway calls
+`POST /api/payments/webhook/{provider}` → `provider.parseWebhook()` verifies the signature →
+`applyPaymentEvent()` (idempotent, checks amount) → order `paid`, stock committed, SMS/email hook.
+If a webhook is late, the status endpoint asks the gateway directly (`queryStatus`).
+
+**Order statuses:** `pending → paid → processing → shipped → delivered` (plus `failed`, `cancelled`),
+enforced in `lib/orders.ts` (`NEXT_STATUSES`).
+
+**Switching to a real provider**
+
+1. Get sandbox credentials and set `PAYMENT_PROVIDER=selcom` (or `snippe` / `payme`) plus its keys.
+2. Register the webhook URL with the gateway: `https://YOUR-DOMAIN/api/payments/webhook/selcom`
+   (Admin → Settings shows the exact URL).
+3. Run a sandbox payment for each method (M-Pesa, Mixx by Yas, Airtel Money, Halopesa, card).
+4. **Selcom:** field names follow Selcom's public Checkout API; confirm them against the docs
+   provided with your merchant account.
+   **Snippe / Payme Africa:** their request/response/webhook field names *must* be confirmed with
+   their docs — the adapter's endpoint path and signature header are env-configurable, and the
+   three small `mapRequest` / `mapResponse` / `mapWebhook` sections in `generic-hosted.ts` are the
+   only places to adjust.
+5. Adding another gateway = one file implementing `PaymentProvider` + one line in `index.ts`.
+
+## 6. The 3D story
+
+```
+components/3d/
+  StoryCanvas.tsx     canvas, quality tiers, lazy scene chunks, shader pre-compile
+  CameraRig.tsx       bezier camera glides between stage keyframes (edit KEYS to reframe)
+  Atmosphere.tsx      sky dome, fog, sun + procedural HDR environment per stage
+  Effects.tsx         bloom, depth of field, vignette (high tier only)
+  scenes/             Farm, Harvest, Processing, Export, Partner, Landscape
+  models/             Tractor, Combine, Wheel, Airliner, CargoShip, shared PBR materials
+  fieldMaterial.ts    GPU "treadmill" for crops/wheat (scroll, sway, harvest cut)
+components/sections/HeroStory.tsx    scroll driver (ScrollTrigger), copy panels, stepper, loader, skip
+components/sections/StoryIllustrations.tsx   SVG poster + 2D fallback
+```
+
+- **All models are procedural** (no downloads) in the logo livery — the 3D bundle is ~230 KB gzipped
+  and loads *after* the page has painted. To use real glTF models, load them with drei's `useGLTF`
+  inside the relevant scene (compress with `gltf-transform optimize --compress draco --texture-compress ktx2`)
+  and add the credit to `CREDITS.md`.
+- **Quality tiers** (`components/3d/quality.ts`): `high` (desktop: DPR ≤ 1.75, 2k shadows, post-processing),
+  `medium` (phones/tablets: DPR ≤ 1.35, half detail, no post), `low` (no WebGL2, reduced motion,
+  data-saver or ≤ 2 GB RAM → 2D illustrated story). `PerformanceMonitor` lowers DPR / tier at runtime.
+- Rendering pauses when the story is off-screen or the tab is hidden.
+- Brand colours for 3D come from `lib/brand.ts` (keep in sync with `app/globals.css`).
+
+## 7. Design tokens
+
+Defined once in `app/globals.css` (`:root` CSS variables, exposed to Tailwind via `@theme`):
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--ema-leaf` | `#9DB641` | Logo green (tractor + "EMA") — accents, highlights |
+| `--ema-charcoal` | `#3C3C3C` | Logo charcoal (wheels + swoosh) |
+| `--ema-forest` / `-deep` | `#3E5C1E` / `#243812` | Text-safe greens for headings & buttons (AA) |
+| `--ema-gold` | `#D9A33A` | Harvest-gold accent |
+| `--ema-soil` | `#7B5534` | Soil-brown accent |
+| `--ema-cream` / `--ema-mist` | `#FBFAF4` / `#F2F5EA` | Soft glossy surfaces |
+
+Typography: **Fraunces** (display serif, soft optical axis) + **Plus Jakarta Sans** (body).
+Utilities: `.glass`, `.shine`, `.card-soft`, `.btn-*`, `.field`, `.display`, `.eyebrow`.
+
+## 8. Project structure
+
+```
+app/
+  page.tsx                 home (3D story + sections)
+  (site)/                  about, services, community, partners, contact, wholesale
+  (shop)/                  shop, shop/[slug], cart, checkout (+ success, mock-pay), orders/track
+  admin/                   login + (panel)/ dashboard, orders, products, inquiries, signups, partners, content, settings
+  api/                     checkout, payments/webhook/[provider], orders, forms/[kind]
+  sitemap.ts robots.ts opengraph-image.tsx
+components/ 3d · sections · shop · forms · admin · layout · ui
+content/en.ts              all copy (i18n dictionary; add content/sw.ts for Swahili)
+lib/ data (drivers) · payments · supabase · orders · validation · rate-limit · notifications · auth · seo
+supabase/ migrations · seed.sql
+proxy.ts                   admin gate (Next 16's "middleware")
+```
+
+## 9. Quality checklist
+
+- **SEO:** per-page metadata, Open Graph image, `sitemap.xml`, `robots.txt`, JSON-LD (Organization, Product).
+- **Performance:** hero text + SVG poster are server-rendered (fast LCP); three.js deferred until `load`;
+  scenes in separate chunks; images via `next/image` (AVIF/WebP).
+- **Accessibility:** skip link, "Skip 3D story" button, keyboard-operable stepper/forms, labelled inputs with
+  inline errors, `prefers-reduced-motion` → 2D story and no smooth scroll, visible focus rings.
+- **Security:** Zod validation on every API/action, server-side pricing, signed + idempotent webhooks with
+  amount check, rate limiting (in-memory — use Redis/Upstash on multi-instance hosting), honeypots,
+  RLS, service key server-only, CSV formula-injection guard, security headers.
+- **Verified locally:** typecheck, lint, production build; checkout → webhook → paid → stock; replayed
+  webhook (no double stock); forged signature (401); over-selling blocked; admin flows; desktop + 390px mobile.
+  Tested in Chromium; please also check on real iPhone Safari and a mid-range Android before launch.
+
+## 10. Deploying
+
+Vercel is the simplest host for Next.js 16: import the repo, add the env vars, deploy, then set
+`NEXT_PUBLIC_SITE_URL` to the final domain and register the webhook URL with your gateway.
+Any Node 20+ host works (`npm run build && npm start`).
+
+## 11. Still needed from EMA
+
+Everything below is currently a **placeholder** in the code/content:
+
+- [ ] **Vector logo** (SVG/AI/EPS). The site uses a PNG extracted from `logo.pdf` (which only contains a JPEG).
+- [ ] **Product list** — names, sizes, prices (TZS), stock, descriptions, origins (`lib/data/seed.ts` or Admin → Products).
+- [ ] **Product photos** — square, ≥ 1200 px (until then branded packaging artwork is shown).
+- [ ] **Contact details** — confirm phone, email, P.O. Box, WhatsApp number, social links, map location (`lib/site.ts`).
+- [ ] **Impact numbers** (Admin → Site content → Impact numbers).
+- [ ] **Testimonials** — real quotes with permission; **partners** — names + logos; **team** — names, roles, photos (`app/(site)/about/page.tsx`).
+- [ ] **Delivery fees** per region (`lib/delivery.ts`).
+- [ ] **Payment gateway** account + sandbox/live keys (Selcom, Snippe or Payme Africa).
+- [ ] **Supabase** project (or permission to create one) and the first admin email.
+- [ ] **Domain** + hosting choice; email/SMS provider for notifications (e.g. Resend + Beem Africa).
+- [ ] Final copy review (and Swahili translation if wanted).

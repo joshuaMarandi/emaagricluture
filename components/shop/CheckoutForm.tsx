@@ -9,6 +9,7 @@ import { cartSubtotal, useCart } from "@/lib/cart-store";
 import { deliveryFee, TZ_REGIONS } from "@/lib/delivery";
 import { cn, formatTZS } from "@/lib/format";
 import type { PaymentMethod } from "@/lib/data/types";
+import { useHydrated } from "@/lib/use-hydrated";
 
 const METHODS: Array<{ id: PaymentMethod; label: string; hint: string; color: string; short: string }> = [
   { id: "mpesa", label: "M-Pesa", hint: "Vodacom", color: "#e60000", short: "M" },
@@ -24,7 +25,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   const router = useRouter();
   const params = useSearchParams();
   const items = useCart((s) => s.items);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const [region, setRegion] = useState<string>("Dar es Salaam");
   const [method, setMethod] = useState<PaymentMethod>("mpesa");
   const [submitting, setSubmitting] = useState(false);
@@ -34,8 +35,6 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [payStatus, setPayStatus] = useState<"pending" | "failed">("pending");
   const errorRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => setMounted(true), []);
 
   const subtotal = cartSubtotal(items);
   const fee = deliveryFee(region, subtotal);

@@ -11,7 +11,7 @@ const PALETTE: Record<ProductArtKey, { bg: string; pack: string; accent: string;
   avocado: { bg: "#e8f0da", pack: "#f7f3e8", accent: "#4f7d27", kind: "box" },
   spices: { bg: "#f6e3d6", pack: "#fbf3ea", accent: "#b5562d", kind: "jar" },
   tea: { bg: "#e6eedc", pack: "#f3f6ec", accent: "#5f7226", kind: "pouch" },
-  vanilla: { bg: "#efe7dc", pack: "#2f2620", accent: "#d9a33a", kind: "tube" },
+  vanilla: { bg: "#efe7dc", pack: "#2f2620", accent: "#d9a33a", kind: "pouch" },
   "dried-mango": { bg: "#fbe9c9", pack: "#fffaf0", accent: "#e59a1e", kind: "pouch" },
   honey: { bg: "#fbefcf", pack: "#f7e2a6", accent: "#d08a12", kind: "jar" },
   generic: { bg: brand.mist, pack: "#ffffff", accent: brand.leaf, kind: "pouch" },

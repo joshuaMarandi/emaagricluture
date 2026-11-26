@@ -8,6 +8,7 @@ import { Menu, ShoppingBag, X } from "lucide-react";
 import { nav } from "@/lib/site";
 import { useCart, cartCount } from "@/lib/cart-store";
 import { cn } from "@/lib/format";
+import { useHydrated } from "@/lib/use-hydrated";
 import { Logo } from "./Logo";
 
 export function Header() {
@@ -16,18 +17,22 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const items = useCart((s) => s.items);
   const setCartOpen = useCart((s) => s.setOpen);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const count = mounted ? cartCount(items) : 0;
 
+  // close the mobile menu when the route changes (derived-state pattern, no effect)
+  const [lastPath, setLastPath] = useState(pathname);
+  if (lastPath !== pathname) {
+    setLastPath(pathname);
+    setMenuOpen(false);
+  }
+
   useEffect(() => {
-    setMounted(true);
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
-
-  useEffect(() => setMenuOpen(false), [pathname]);
 
   useEffect(() => {
     document.documentElement.style.overflow = menuOpen ? "hidden" : "";

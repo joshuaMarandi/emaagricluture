@@ -2,16 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { cartSubtotal, useCart } from "@/lib/cart-store";
 import { FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
 import { formatTZS } from "@/lib/format";
+import { useHydrated } from "@/lib/use-hydrated";
 
 export default function CartPage() {
   const { items, setQty, remove } = useCart();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useHydrated();
   const subtotal = cartSubtotal(items);
   const toFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
 
