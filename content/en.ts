@@ -84,12 +84,14 @@ export const en = {
         ],
       },
     ],
+    // PLACEHOLDER numbers: replace with verified figures before launch.
     stats: [
       { value: "500+", label: "Hectares farmed" },
       { value: "1,200", label: "Partner farmers" },
       { value: "12", label: "Export markets" },
       { value: "300+", label: "Women & youth trained" },
     ],
+    // PLACEHOLDER testimonials: replace with real, attributable quotes (with permission) before launch.
     testimonials: [
       {
         quote:

@@ -267,3 +267,9 @@ html.lenis body {
     stroke-dashoffset: -44;
   }
 }
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}

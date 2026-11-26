@@ -1,0 +1,351 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AlertCircle, CreditCard, ExternalLink, Loader2, Lock, Smartphone } from "lucide-react";
+import { cartSubtotal, useCart } from "@/lib/cart-store";
+import { deliveryFee, TZ_REGIONS } from "@/lib/delivery";
+import { cn, formatTZS } from "@/lib/format";
+import type { PaymentMethod } from "@/lib/data/types";
+
+const METHODS: Array<{ id: PaymentMethod; label: string; hint: string; color: string; short: string }> = [
+  { id: "mpesa", label: "M-Pesa", hint: "Vodacom", color: "#e60000", short: "M" },
+  { id: "tigopesa", label: "Mixx by Yas", hint: "Tigo Pesa", color: "#0047ba", short: "Y" },
+  { id: "airtelmoney", label: "Airtel Money", hint: "Airtel", color: "#ed1c24", short: "A" },
+  { id: "halopesa", label: "Halopesa", hint: "Halotel", color: "#f57c00", short: "H" },
+  { id: "card", label: "Card", hint: "Visa · Mastercard", color: "#243812", short: "" },
+];
+
+type Waiting = { number: string; token: string; instructions?: string; simulatorUrl?: string };
+
+export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
+  const router = useRouter();
+  const params = useSearchParams();
+  const items = useCart((s) => s.items);
+  const [mounted, setMounted] = useState(false);
+  const [region, setRegion] = useState<string>("Dar es Salaam");
+  const [method, setMethod] = useState<PaymentMethod>("mpesa");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(params.get("cancelled") ? "Payment was cancelled. You can try again." : null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [itemErrors, setItemErrors] = useState<Record<string, string>>({});
+  const [waiting, setWaiting] = useState<Waiting | null>(null);
+  const [payStatus, setPayStatus] = useState<"pending" | "failed">("pending");
+  const errorRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setMounted(true), []);
+
+  const subtotal = cartSubtotal(items);
+  const fee = deliveryFee(region, subtotal);
+  const total = subtotal + fee;
+
+  // poll payment status while waiting for the phone prompt
+  useEffect(() => {
+    if (!waiting) return;
+    let stop = false;
+    const tick = async () => {
+      try {
+        const res = await fetch(`/api/orders/${waiting.number}?t=${waiting.token}`, { cache: "no-store" });
+        const json = await res.json();
+        if (json.status === "paid" || json.status === "processing") {
+          stop = true;
+          router.push(`/checkout/success?order=${waiting.number}&t=${waiting.token}`);
+          return;
+        }
+        if (json.status === "failed" || json.status === "cancelled") setPayStatus("failed");
+      } catch {
+        /* keep polling */
+      }
+      if (!stop) window.setTimeout(tick, 3000);
+    };
+    const id = window.setTimeout(tick, 2500);
+    return () => {
+      stop = true;
+      window.clearTimeout(id);
+    };
+  }, [waiting, router]);
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setSubmitting(true);
+    setError(null);
+    setFieldErrors({});
+    setItemErrors({});
+    const fd = new FormData(e.currentTarget);
+    const payload = {
+      items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
+      customer: { name: fd.get("name"), phone: fd.get("phone"), email: fd.get("email") ?? "" },
+      delivery: { region: fd.get("region"), address: fd.get("address"), notes: fd.get("notes") ?? "" },
+      payment: { method, phone: fd.get("payPhone") || fd.get("phone") },
+      website: fd.get("website") ?? "",
+    };
+    try {
+      const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+      const json = await res.json();
+      if (!res.ok) {
+        setError(json.error ?? "Something went wrong.");
+        setFieldErrors(json.fields ?? {});
+        setItemErrors(json.items ?? {});
+        setSubmitting(false);
+        requestAnimationFrame(() => errorRef.current?.focus());
+        return;
+      }
+      if (json.redirectUrl) {
+        window.location.href = json.redirectUrl;
+        return;
+      }
+      setPayStatus("pending");
+      setWaiting({ number: json.number, token: json.token, instructions: json.instructions, simulatorUrl: json.simulatorUrl });
+      setSubmitting(false);
+    } catch {
+      setError("Network error — please check your connection and try again.");
+      setSubmitting(false);
+    }
+  }
+
+  if (!mounted) return <div className="mt-10 h-96 animate-pulse rounded-3xl bg-mist" />;
+
+  if (!items.length && !waiting) {
+    return (
+      <div className="card-soft mt-10 p-12 text-center">
+        <p className="text-lg text-muted">Your cart is empty.</p>
+        <Link href="/shop" className="btn btn-primary mt-6">
+          Browse products
+        </Link>
+      </div>
+    );
+  }
+
+  const fe = (k: string) => fieldErrors[k];
+
+  return (
+    <>
+      <AnimatePresence>
+        {waiting && (
+          <motion.div
+            className="fixed inset-0 z-[70] grid place-items-center bg-forest-deep/40 p-4 backdrop-blur-md"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pay-title"
+          >
+            <motion.div initial={{ y: 20, scale: 0.97 }} animate={{ y: 0, scale: 1 }} className="w-full max-w-md rounded-[2rem] bg-cream p-8 text-center shadow-2xl">
+              {payStatus === "pending" ? (
+                <>
+                  <div className="relative mx-auto grid size-20 place-items-center">
+                    <span className="absolute inset-0 animate-ping rounded-full bg-leaf/30" />
+                    <span className="relative grid size-20 place-items-center rounded-full bg-leaf-100 text-forest">
+                      <Smartphone className="size-9" aria-hidden />
+                    </span>
+                  </div>
+                  <h2 id="pay-title" className="display mt-6 text-3xl">
+                    Approve on your phone
+                  </h2>
+                  <p className="mt-3 text-muted">{waiting.instructions ?? "Enter your PIN in the prompt to complete payment."}</p>
+                  <p className="mt-4 text-sm">
+                    Order <span className="font-semibold">{waiting.number}</span> · {formatTZS(total)}
+                  </p>
+                  <p className="mt-6 inline-flex items-center gap-2 text-sm text-muted" aria-live="polite">
+                    <Loader2 className="size-4 animate-spin" aria-hidden /> Waiting for confirmation…
+                  </p>
+                  {waiting.simulatorUrl && (
+                    <a href={waiting.simulatorUrl} target="_blank" rel="noopener" className="btn btn-gold mt-6 w-full">
+                      Open payment simulator (test mode) <ExternalLink className="size-4" aria-hidden />
+                    </a>
+                  )}
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="mx-auto size-14 text-red-600" aria-hidden />
+                  <h2 id="pay-title" className="display mt-4 text-3xl">
+                    Payment not completed
+                  </h2>
+                  <p className="mt-3 text-muted">The payment was declined or timed out. Your cart is still saved.</p>
+                  <button type="button" className="btn btn-primary mt-6 w-full" onClick={() => setWaiting(null)}>
+                    Try again
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={() => setWaiting(null)} className="mt-3 text-sm text-muted underline">
+                Close
+              </button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <form onSubmit={onSubmit} noValidate className="mt-10 grid gap-8 lg:grid-cols-[1.5fr_1fr]">
+        <div className="space-y-6">
+          {error && (
+            <div ref={errorRef} tabIndex={-1} role="alert" className="flex gap-3 rounded-2xl border border-red-200 bg-red-50 p-4 text-red-800">
+              <AlertCircle className="mt-0.5 size-5 shrink-0" aria-hidden />
+              <div>
+                <p className="font-semibold">{error}</p>
+                {Object.values(itemErrors).map((m) => (
+                  <p key={m} className="text-sm">
+                    {m}
+                  </p>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <fieldset className="card-soft p-6 sm:p-8">
+            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">1. Your details</legend>
+            <div className="clear-both grid gap-5 sm:grid-cols-2">
+              <Input name="name" label="Full name" autoComplete="name" required error={fe("customer.name")} />
+              <Input name="phone" label="Phone" type="tel" autoComplete="tel" required placeholder="0754 123 456" error={fe("customer.phone")} />
+              <Input name="email" label="Email (for your receipt)" type="email" autoComplete="email" error={fe("customer.email")} className="sm:col-span-2" />
+            </div>
+          </fieldset>
+
+          <fieldset className="card-soft p-6 sm:p-8">
+            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">2. Delivery</legend>
+            <div className="clear-both grid gap-5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="region" className="label">
+                  Region <span className="text-gold">*</span>
+                </label>
+                <select id="region" name="region" className="field" value={region} onChange={(e) => setRegion(e.target.value)} required>
+                  {TZ_REGIONS.map((r) => (
+                    <option key={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+              <Input name="address" label="Street, area / landmark" autoComplete="street-address" required error={fe("delivery.address")} />
+              <div className="sm:col-span-2">
+                <label htmlFor="notes" className="label">
+                  Delivery notes (optional)
+                </label>
+                <textarea id="notes" name="notes" rows={2} className="field" placeholder="e.g. call on arrival" />
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset className="card-soft p-6 sm:p-8">
+            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">3. Payment</legend>
+            <div className="clear-both grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {METHODS.map((m) => (
+                <label
+                  key={m.id}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-2xl border p-3.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold",
+                    method === m.id ? "border-forest bg-leaf-50 shadow-soft" : "border-line bg-white hover:border-leaf-300",
+                  )}
+                >
+                  <input type="radio" name="method" value={m.id} checked={method === m.id} onChange={() => setMethod(m.id)} className="sr-only" />
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl text-sm font-bold text-white" style={{ background: m.color }} aria-hidden>
+                    {m.id === "card" ? <CreditCard className="size-5" /> : m.short}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block truncate text-sm font-semibold text-forest-deep">{m.label}</span>
+                    <span className="block truncate text-xs text-muted">{m.hint}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+            {method !== "card" ? (
+              <div className="mt-5">
+                <Input
+                  name="payPhone"
+                  label="Mobile money number"
+                  type="tel"
+                  placeholder="Same as phone above if left empty"
+                  error={fe("payment.phone")}
+                  hint="You'll get a prompt on this phone to enter your PIN."
+                />
+              </div>
+            ) : (
+              <p className="mt-5 text-sm text-muted">You&apos;ll be taken to our payment partner&apos;s secure page to enter your card details.</p>
+            )}
+            {mockMode && (
+              <p className="mt-4 rounded-xl bg-gold-soft px-4 py-2 text-sm text-forest-deep">
+                <strong>Test mode:</strong> payments are simulated — no money will be charged.
+              </p>
+            )}
+          </fieldset>
+          <div aria-hidden className="absolute -left-[9999px]">
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" />
+          </div>
+        </div>
+
+        <aside className="glass h-fit rounded-[2rem] p-6 sm:p-8 lg:sticky lg:top-28">
+          <h2 className="font-display text-2xl text-forest-deep">Order summary</h2>
+          <ul className="mt-5 divide-y divide-line">
+            {items.map((i) => (
+              <li key={i.variantId} className={cn("flex justify-between gap-3 py-3 text-sm", itemErrors[i.variantId] && "text-red-700")}>
+                <span>
+                  <span className="font-semibold">{i.quantity} ×</span> {i.name} <span className="text-muted">({i.variantLabel})</span>
+                </span>
+                <span className="shrink-0 font-medium">{formatTZS(i.unitPrice * i.quantity)}</span>
+              </li>
+            ))}
+          </ul>
+          <dl className="mt-4 space-y-2 border-t border-line pt-4">
+            <div className="flex justify-between">
+              <dt className="text-muted">Subtotal</dt>
+              <dd>{formatTZS(subtotal)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-muted">Delivery to {region}</dt>
+              <dd>{fee === 0 ? "Free" : formatTZS(fee)}</dd>
+            </div>
+            <div className="flex justify-between border-t border-line pt-3 text-lg font-semibold text-forest-deep">
+              <dt>Total</dt>
+              <dd>{formatTZS(total)}</dd>
+            </div>
+          </dl>
+          <button type="submit" disabled={submitting} className="btn btn-primary mt-6 h-14 w-full text-base disabled:opacity-60">
+            {submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Lock className="size-4" aria-hidden />}
+            {submitting ? "Starting payment…" : `Pay ${formatTZS(total)}`}
+          </button>
+          <p className="mt-3 text-center text-xs text-muted">Prices are confirmed on our server before payment.</p>
+        </aside>
+      </form>
+    </>
+  );
+}
+
+function Input({
+  name,
+  label,
+  error,
+  hint,
+  className,
+  required,
+  ...rest
+}: React.InputHTMLAttributes<HTMLInputElement> & { name: string; label: string; error?: string; hint?: string }) {
+  const id = `co-${name}`;
+  return (
+    <div className={className}>
+      <label htmlFor={id} className="label">
+        {label}
+        {required && <span className="text-gold"> *</span>}
+      </label>
+      <input
+        id={id}
+        name={name}
+        required={required}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-err` : hint ? `${id}-hint` : undefined}
+        className={cn("field", error && "!border-red-600")}
+        {...rest}
+      />
+      {error ? (
+        <p id={`${id}-err`} className="mt-1.5 text-sm text-red-700">
+          {error}
+        </p>
+      ) : (
+        hint && (
+          <p id={`${id}-hint`} className="mt-1.5 text-xs text-muted">
+            {hint}
+          </p>
+        )
+      )}
+    </div>
+  );
+}

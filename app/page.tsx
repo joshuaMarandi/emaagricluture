@@ -1,13 +1,35 @@
 import { HeroStory } from "@/components/sections/HeroStory";
-import { getDictionary } from "@/lib/i18n";
+import { FeaturedProducts, FinalCta, HowItWorks, PartnersStrip, Pillars, Testimonials } from "@/components/sections/HomeSections";
+import { Stats } from "@/components/sections/Stats";
+import { getSiteContent } from "@/lib/content";
+import { db } from "@/lib/data";
 
-export default function Home() {
-  const c = getDictionary().editable;
+export const revalidate = 300;
+
+export default async function Home() {
+  const [content, products, partners] = await Promise.all([
+    getSiteContent(),
+    db().listProducts({ sort: "featured" }),
+    db().listPartners(),
+  ]);
+  const featured = products.filter((p) => p.featured);
+
   return (
     <>
-      <HeroStory hero={c.hero} story={c.story} />
-      <div id="after-story" tabIndex={-1} className="relative z-10 -mt-[100svh] min-h-screen rounded-t-[2.5rem] bg-cream p-20 shadow-[0_-30px_60px_-30px_rgba(36,56,18,0.25)]">
-        <h2 className="display text-5xl">Sections coming next</h2>
+      <HeroStory hero={content.hero} story={content.story} />
+      {/* curtain: slides up over the last frame of the 3D story */}
+      <div
+        id="after-story"
+        tabIndex={-1}
+        className="relative z-10 -mt-[100svh] rounded-t-[2.5rem] bg-cream pt-16 shadow-[0_-30px_60px_-30px_rgba(36,56,18,0.25)] outline-none sm:pt-24"
+      >
+        <Stats stats={content.stats} />
+        <Pillars pillars={content.pillars} />
+        <FeaturedProducts products={featured.length ? featured : products} />
+        <HowItWorks />
+        <PartnersStrip partners={partners} />
+        <Testimonials items={content.testimonials} />
+        <FinalCta cta={content.cta} />
       </div>
     </>
   );
