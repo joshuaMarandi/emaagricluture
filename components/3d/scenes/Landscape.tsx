@@ -36,11 +36,29 @@ function fbm(x: number, y: number) {
   return s;
 }
 
+/** Ridged noise: sharp crests and V-shaped gullies, like eroded mountainsides. */
+function ridged(x: number, y: number) {
+  let s = 0;
+  let a = 0.5;
+  let f = 1;
+  for (let i = 0; i < 4; i++) {
+    const n = 1 - Math.abs(noise(x * f, y * f) * 2 - 1);
+    s += n * n * a;
+    f *= 2.1;
+    a *= 0.5;
+  }
+  return s;
+}
+
 /** Height of the terrain (world units). Flat where the story happens, hills and mountains behind. */
 export function terrainHeight(x: number, z: number) {
   const back = THREE.MathUtils.smoothstep(-z, 60, 140); // 0 near, 1 far behind
   const hills = fbm(x * 0.022, z * 0.022) * 14 * back;
-  const mountains = Math.pow(fbm(x * 0.008 + 3.1, z * 0.008 + 1.7), 2.2) * 95 * THREE.MathUtils.smoothstep(-z, 130, 220);
+  const mFade = THREE.MathUtils.smoothstep(-z, 130, 220);
+  const massif = Math.pow(fbm(x * 0.008 + 3.1, z * 0.008 + 1.7), 2.2);
+  // erosion detail scales with altitude so valleys stay smooth and peaks get craggy
+  const crags = (ridged(x * 0.03 + 9.2, z * 0.03 - 4.1) - 0.35) * 22 * Math.min(1, massif * 3.2);
+  const mountains = (massif * 95 + crags) * mFade;
   const roll = (fbm(x * 0.05, z * 0.05) - 0.5) * 0.9 * THREE.MathUtils.smoothstep(-z, 20, 34);
   return hills + mountains + roll;
 }
@@ -55,25 +73,39 @@ export function Landscape({ density = 1 }: { density?: number }) {
   const { geometry, material } = useMemo(() => {
     const W = 760;
     const D = 520;
-    const g = new THREE.PlaneGeometry(W, D, Math.round(190 * Math.max(0.6, density)), Math.round(105 * Math.max(0.6, density)));
+    const g = new THREE.PlaneGeometry(W, D, Math.round(280 * Math.max(0.6, density)), Math.round(170 * Math.max(0.6, density)));
     g.rotateX(-Math.PI / 2);
     g.translate(80, 0, -D / 2 + 60);
     const p = g.getAttribute("position");
+    for (let i = 0; i < p.count; i++) p.setY(i, terrainHeight(p.getX(i), p.getZ(i)) - 0.02);
+    g.computeVertexNormals();
+
+    // colour by altitude + slope: dry savanna → green hills → forest patches → bare rock
+    const nrm = g.getAttribute("normal");
     const colors = new Float32Array(p.count * 3);
     const c = new THREE.Color();
+    const HILL = new THREE.Color("#b9d59a");
+    const FOREST = new THREE.Color("#5f7a3c");
+    const ROCK = new THREE.Color("#a39a8c");
+    const SCREE = new THREE.Color("#c2b59b");
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i);
       const z = p.getZ(i);
-      const h = terrainHeight(x, z);
-      p.setY(i, h - 0.02);
-      // drier near, greener on hills, bluish haze on mountains
-      const green = THREE.MathUtils.clamp(h / 18, 0, 1);
-      c.setRGB(1, 1, 1).lerp(new THREE.Color("#b9d59a"), green * 0.6);
-      if (h > 30) c.lerp(new THREE.Color("#a9bfb6"), THREE.MathUtils.clamp((h - 30) / 50, 0, 0.6));
+      const h = p.getY(i);
+      const steep = 1 - nrm.getY(i); // 0 flat … 1 vertical
+      c.setRGB(1, 1, 1).lerp(HILL, THREE.MathUtils.clamp(h / 18, 0, 1) * 0.6);
+      if (h > 12) {
+        // montane forest in blotches, thinning with altitude
+        const f = THREE.MathUtils.smoothstep(noise(x * 0.06 + 4, z * 0.06), 0.42, 0.62) * (1 - THREE.MathUtils.smoothstep(h, 55, 85));
+        c.lerp(FOREST, f * 0.85);
+      }
+      // rock on steep faces and crests, scree below
+      const rock = THREE.MathUtils.smoothstep(steep, 0.22, 0.42) * THREE.MathUtils.smoothstep(h, 18, 40);
+      c.lerp(ROCK, rock * 0.9);
+      c.lerp(SCREE, THREE.MathUtils.smoothstep(h, 60, 95) * (1 - rock) * 0.5);
       colors.set([c.r, c.g, c.b], i * 3);
     }
     g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
-    g.computeVertexNormals();
     const m = new THREE.MeshStandardMaterial({ map: grass.map, normalMap: grass.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, vertexColors: true, color: "#d8cfa2" });
     antiTile(m, 0.55);
     return { geometry: g, material: m };

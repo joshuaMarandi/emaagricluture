@@ -173,7 +173,18 @@ function Homestead() {
   const roof = useSurface("factorywall", [3, 1.5]);
   const silo = useSurface("corrugated", [6, 2]);
   const roofMat = useMemo(() => new THREE.MeshStandardMaterial({ map: roof.map, normalMap: roof.normalMap, roughness: 0.55, metalness: 0.4, side: THREE.DoubleSide }), [roof]);
-  const siloMat = useMemo(() => new THREE.MeshStandardMaterial({ map: silo.map, normalMap: silo.normalMap, roughness: 0.5, metalness: 0.1, color: "#ffffff" }), [silo]);
+  // galvanised steel: bright, slightly metallic; the ribbing comes from the normal map only
+  const siloMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        normalMap: silo.normalMap,
+        normalScale: new THREE.Vector2(1.4, 1.4),
+        roughness: 0.38,
+        metalness: 0.55,
+        color: "#d7dce0",
+      }),
+    [silo],
+  );
   return (
     <group position={[-17, 0, -30]} rotation-y={0.35}>
       <mesh position={[0, 1.9, 0]} castShadow receiveShadow>
@@ -191,14 +202,51 @@ function Homestead() {
       </mesh>
       {[0, 1, 2].map((i) => (
         <group key={i} position={[6.4 + i * 2.6, 0, -0.8]}>
-          <mesh position-y={3.4} material={siloMat} castShadow>
-            <cylinderGeometry args={[1.15, 1.15, 6.8, 32, 1, true]} />
+          {/* concrete plinth */}
+          <mesh position-y={0.15} castShadow receiveShadow>
+            <cylinderGeometry args={[1.3, 1.35, 0.3, 32]} />
+            <meshStandardMaterial color="#b8b2a6" roughness={0.95} />
           </mesh>
-          <mesh position-y={7.25} material={m.steel} castShadow>
-            <coneGeometry args={[1.22, 0.9, 32]} />
+          <mesh position-y={3.55} material={siloMat} castShadow receiveShadow>
+            <cylinderGeometry args={[1.15, 1.15, 6.5, 48, 1, true]} />
           </mesh>
+          {/* stiffener rings */}
+          {[1.2, 2.6, 4.0, 5.4].map((y) => (
+            <mesh key={y} position-y={y} rotation-x={Math.PI / 2} material={m.darkSteel}>
+              <torusGeometry args={[1.165, 0.025, 6, 48]} />
+            </mesh>
+          ))}
+          {/* roof cone + vent cap */}
+          <mesh position-y={7.25} material={siloMat} castShadow>
+            <coneGeometry args={[1.24, 0.9, 48]} />
+          </mesh>
+          <mesh position-y={7.78} material={m.darkSteel}>
+            <cylinderGeometry args={[0.16, 0.2, 0.25, 16]} />
+          </mesh>
+          {/* caged ladder on the front */}
+          <group position={[0, 0, 1.2]}>
+            {[-0.2, 0.2].map((x) => (
+              <mesh key={x} position={[x, 3.6, 0]} material={m.darkSteel}>
+                <boxGeometry args={[0.035, 7.0, 0.035]} />
+              </mesh>
+            ))}
+            {Array.from({ length: 22 }, (_, k) => (
+              <mesh key={k} position={[0, 0.4 + k * 0.31, 0]} material={m.darkSteel}>
+                <boxGeometry args={[0.4, 0.02, 0.02]} />
+              </mesh>
+            ))}
+            {Array.from({ length: 6 }, (_, k) => (
+              <mesh key={`c${k}`} position={[0, 2.6 + k * 0.85, 0.2]} rotation-x={Math.PI / 2} material={m.darkSteel}>
+                <torusGeometry args={[0.28, 0.015, 4, 20, Math.PI]} />
+              </mesh>
+            ))}
+          </group>
         </group>
       ))}
+      {/* auger / feed pipe sloping up to the first silo */}
+      <mesh position={[4.3, 4.0, 0.6]} rotation-z={-0.95} material={siloMat} castShadow>
+        <cylinderGeometry args={[0.16, 0.16, 8.4, 16]} />
+      </mesh>
     </group>
   );
 }

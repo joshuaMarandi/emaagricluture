@@ -22,7 +22,8 @@ export function Atmosphere({ quality }: { quality: QualitySettings }) {
   const sun = useRef<THREE.DirectionalLight>(null);
   const sky = useTexture(quality.tier === "high" ? "/textures/sky-3k.jpg" : "/textures/sky-2k.jpg");
 
-  const fog = useMemo(() => new THREE.Fog(HAZE, 80, 360), []);
+  // aerial perspective: far enough that the mountains keep their shape and colour
+  const fog = useMemo(() => new THREE.Fog(HAZE, 90, 520), []);
 
   useEffect(() => {
     sky.mapping = THREE.EquirectangularReflectionMapping;
