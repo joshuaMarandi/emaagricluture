@@ -21,20 +21,20 @@ export default async function OgImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "linear-gradient(135deg, #fbfaf4 0%, #ebf2d3 55%, #f6e7c4 100%)",
-          fontFamily: "Georgia, serif",
+          background: "linear-gradient(135deg, #fbfaf4 0%, #e2f4cc 55%, #fff0c2 100%)",
+          fontFamily: "sans-serif",
         }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoSrc} width={260} height={127} alt="" />
         <div style={{ display: "flex", flexDirection: "column" }}>
-          <div style={{ fontSize: 30, letterSpacing: 6, color: "#5f7226", textTransform: "uppercase", fontFamily: "sans-serif" }}>
+          <div style={{ fontSize: 30, letterSpacing: 6, color: "#367a18", textTransform: "uppercase", fontFamily: "sans-serif" }}>
             Farming · Processing · Exporting
           </div>
-          <div style={{ fontSize: 88, color: "#243812", marginTop: 16, lineHeight: 1.05 }}>From the soil, with care.</div>
+          <div style={{ fontSize: 88, color: "#173f0d", marginTop: 16, lineHeight: 1.05 }}>From the soil, with care.</div>
           <div style={{ fontSize: 30, color: "#5e6657", marginTop: 20, fontFamily: "sans-serif" }}>Quality Tanzanian produce, delivered to the world.</div>
         </div>
-        <div style={{ display: "flex", height: 14, width: "100%", borderRadius: 7, background: "linear-gradient(90deg, #9db641, #d9a33a)" }} />
+        <div style={{ display: "flex", height: 14, width: "100%", borderRadius: 7, background: "linear-gradient(90deg, #5db52a, #ffb81c)" }} />
       </div>
     ),
     size,

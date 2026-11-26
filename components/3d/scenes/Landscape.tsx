@@ -1,110 +1,112 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useMemo } from "react";
 import * as THREE from "three";
-import { getNoiseTexture, mulberry32, STAGE_X } from "../utils";
+import { antiTile, useSurface } from "../assets";
+import { InstancedTrees, type TreeInstance } from "../Trees";
+import { mulberry32, STAGE_X } from "../utils";
+
+function hash(x: number, y: number) {
+  const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function noise(x: number, y: number) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const u = fx * fx * (3 - 2 * fx);
+  const v = fy * fy * (3 - 2 * fy);
+  const a = hash(ix, iy);
+  const b = hash(ix + 1, iy);
+  const c = hash(ix, iy + 1);
+  const d = hash(ix + 1, iy + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x: number, y: number) {
+  let s = 0;
+  let a = 0.5;
+  for (let i = 0; i < 5; i++) {
+    s += noise(x, y) * a;
+    x *= 2.03;
+    y *= 2.03;
+    a *= 0.5;
+  }
+  return s;
+}
+
+/** Height of the terrain (world units). Flat where the story happens, hills and mountains behind. */
+export function terrainHeight(x: number, z: number) {
+  const back = THREE.MathUtils.smoothstep(-z, 60, 140); // 0 near, 1 far behind
+  const hills = fbm(x * 0.022, z * 0.022) * 14 * back;
+  const mountains = Math.pow(fbm(x * 0.008 + 3.1, z * 0.008 + 1.7), 2.2) * 95 * THREE.MathUtils.smoothstep(-z, 130, 220);
+  const roll = (fbm(x * 0.05, z * 0.05) - 0.5) * 0.9 * THREE.MathUtils.smoothstep(-z, 20, 34);
+  return hills + mountains + roll;
+}
 
 /**
- * The shared world the story travels through: savanna ground, a distant
- * mountain range (a nod to the Uluguru Mountains above Morogoro) and acacias.
+ * The shared world: real-texture savanna terrain rolling into hills and
+ * mountains (a nod to the Uluguru range above Morogoro), dotted with acacias.
  */
 export function Landscape({ density = 1 }: { density?: number }) {
-  const groundTex = useMemo(() => {
-    const t = getNoiseTexture("savanna", [168, 168, 108], 26, 6).clone();
-    t.repeat.set(40, 24);
-    t.needsUpdate = true;
-    return t;
-  }, []);
+  const grass = useSurface("grass", [110, 60]);
 
-  return (
-    <group>
-      <mesh rotation-x={-Math.PI / 2} position={[80, -0.01, -20]} receiveShadow>
-        <planeGeometry args={[420, 220]} />
-        <meshStandardMaterial map={groundTex} roughness={0.95} />
-      </mesh>
-      <Mountains />
-      <Acacias count={Math.round(70 * density)} />
-    </group>
-  );
-}
-
-function Mountains() {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  const count = 34;
-  const geo = useMemo(() => new THREE.IcosahedronGeometry(1, 2), []);
-  useLayoutEffect(() => {
-    const rnd = mulberry32(7);
-    const o = new THREE.Object3D();
+  const { geometry, material } = useMemo(() => {
+    const W = 760;
+    const D = 520;
+    const g = new THREE.PlaneGeometry(W, D, Math.round(190 * Math.max(0.6, density)), Math.round(105 * Math.max(0.6, density)));
+    g.rotateX(-Math.PI / 2);
+    g.translate(80, 0, -D / 2 + 60);
+    const p = g.getAttribute("position");
+    const colors = new Float32Array(p.count * 3);
     const c = new THREE.Color();
-    for (let i = 0; i < count; i++) {
-      const x = -70 + (i / count) * 300 + rnd() * 6;
-      const far = rnd() > 0.5;
-      o.position.set(x, -2, far ? -120 - rnd() * 20 : -85 - rnd() * 10);
-      const w = 14 + rnd() * 18;
-      o.scale.set(w, (far ? 16 : 9) + rnd() * 10, w * (0.6 + rnd() * 0.4));
-      o.rotation.y = rnd() * Math.PI;
-      o.updateMatrix();
-      ref.current!.setMatrixAt(i, o.matrix);
-      ref.current!.setColorAt(i, c.set(far ? "#8fa79a" : "#7f9d64").offsetHSL(0, 0, (rnd() - 0.5) * 0.06));
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      const h = terrainHeight(x, z);
+      p.setY(i, h - 0.02);
+      // drier near, greener on hills, bluish haze on mountains
+      const green = THREE.MathUtils.clamp(h / 18, 0, 1);
+      c.setRGB(1, 1, 1).lerp(new THREE.Color("#b9d59a"), green * 0.6);
+      if (h > 30) c.lerp(new THREE.Color("#a9bfb6"), THREE.MathUtils.clamp((h - 30) / 50, 0, 0.6));
+      colors.set([c.r, c.g, c.b], i * 3);
     }
-    ref.current!.instanceMatrix.needsUpdate = true;
-    if (ref.current!.instanceColor) ref.current!.instanceColor.needsUpdate = true;
-  }, []);
-  return (
-    <instancedMesh ref={ref} args={[geo, undefined, count]}>
-      <meshStandardMaterial roughness={1} flatShading />
-    </instancedMesh>
-  );
-}
+    g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+    g.computeVertexNormals();
+    const m = new THREE.MeshStandardMaterial({ map: grass.map, normalMap: grass.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, vertexColors: true, color: "#d8cfa2" });
+    antiTile(m, 0.55);
+    return { geometry: g, material: m };
+  }, [grass, density]);
 
-function Acacias({ count }: { count: number }) {
-  const trunks = useRef<THREE.InstancedMesh>(null);
-  const crowns = useRef<THREE.InstancedMesh>(null);
-  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.12, 0.22, 1, 6).translate(0, 0.5, 0), []);
-  const crownGeo = useMemo(() => new THREE.IcosahedronGeometry(1, 2), []);
+  /** Clear zones (fields, roads, yards) where no wild tree may grow. */
+  const keepClear = (x: number, z: number) =>
+    (Math.abs(x - STAGE_X[0]) < 27 && z > -20) || // farm field + homestead
+    (Math.abs(x - STAGE_X[1]) < 36 && z > -40) || // avocado orchard + road
+    (Math.abs(x - STAGE_X[2]) < 34 && z > -16 && z < 16) || // pack-house + truck yard
+    (Math.abs(x - STAGE_X[3]) < 22 && z > -14) || // export stage
+    (Math.abs(x - STAGE_X[4]) < 22 && z > -14); // partner stage
 
-  useLayoutEffect(() => {
+  const acacias = useMemo<TreeInstance[]>(() => {
     const rnd = mulberry32(42);
-    const o = new THREE.Object3D();
-    const c = new THREE.Color();
-    let placed = 0;
+    const list: TreeInstance[] = [];
+    const target = Math.round(120 * density);
     let guard = 0;
-    while (placed < count && guard++ < count * 20) {
-      const x = -50 + rnd() * 260;
-      const z = -70 + rnd() * 52; // behind the action
-      // keep the stage foregrounds clear
-      if (STAGE_X.some((sx) => Math.abs(x - sx) < 20 && z > -26)) continue;
-      const h = 2.2 + rnd() * 2.2;
-      o.position.set(x, 0, z);
-      o.scale.set(1, h, 1);
-      o.rotation.set(0, rnd() * Math.PI, (rnd() - 0.5) * 0.2);
-      o.updateMatrix();
-      trunks.current!.setMatrixAt(placed, o.matrix);
-      // flat umbrella crown
-      const w = 2 + rnd() * 2.2;
-      o.position.set(x, h + 0.15, z);
-      o.scale.set(w, 0.45 + rnd() * 0.3, w * (0.75 + rnd() * 0.3));
-      o.rotation.set(0, rnd() * Math.PI, 0);
-      o.updateMatrix();
-      crowns.current!.setMatrixAt(placed, o.matrix);
-      crowns.current!.setColorAt(placed, c.set("#5f7f2f").offsetHSL((rnd() - 0.5) * 0.04, 0, (rnd() - 0.5) * 0.08));
-      placed++;
+    while (list.length < target && guard++ < target * 40) {
+      const x = -55 + rnd() * 300;
+      // bias toward the middle distance so the land reads as dotted savanna
+      const z = -100 + Math.pow(rnd(), 0.7) * 92;
+      if (keepClear(x, z)) continue;
+      if (list.some((t) => Math.hypot(t.x - x, t.z - z) < 6.5)) continue;
+      list.push({ x, z, rot: rnd() * Math.PI * 2, scale: 0.8 + rnd() * 0.6, tint: rnd() - 0.5 });
     }
-    trunks.current!.count = placed;
-    crowns.current!.count = placed;
-    trunks.current!.instanceMatrix.needsUpdate = true;
-    crowns.current!.instanceMatrix.needsUpdate = true;
-    if (crowns.current!.instanceColor) crowns.current!.instanceColor.needsUpdate = true;
-  }, [count]);
+    // lift onto terrain
+    return list.map((t) => ({ ...t, y: terrainHeight(t.x, t.z) }));
+  }, [density]);
 
   return (
     <group>
-      <instancedMesh ref={trunks} args={[trunkGeo, undefined, count]} castShadow>
-        <meshStandardMaterial color="#5b4330" roughness={0.9} />
-      </instancedMesh>
-      <instancedMesh ref={crowns} args={[crownGeo, undefined, count]} castShadow>
-        <meshStandardMaterial roughness={0.85} flatShading />
-      </instancedMesh>
+      <mesh geometry={geometry} material={material} receiveShadow />
+      <InstancedTrees kind="acacia" items={acacias} detail={density >= 1 ? 1 : 0.6} castShadow={density >= 1} />
     </group>
   );
 }

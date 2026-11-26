@@ -16,7 +16,7 @@ const METHODS: Array<{ id: PaymentMethod; label: string; hint: string; color: st
   { id: "tigopesa", label: "Mixx by Yas", hint: "Tigo Pesa", color: "#0047ba", short: "Y" },
   { id: "airtelmoney", label: "Airtel Money", hint: "Airtel", color: "#ed1c24", short: "A" },
   { id: "halopesa", label: "Halopesa", hint: "Halotel", color: "#f57c00", short: "H" },
-  { id: "card", label: "Card", hint: "Visa · Mastercard", color: "#243812", short: "" },
+  { id: "card", label: "Card", hint: "Visa · Mastercard", color: "#173f0d", short: "" },
 ];
 
 type Waiting = { number: string; token: string; instructions?: string; simulatorUrl?: string };

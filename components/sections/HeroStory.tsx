@@ -10,7 +10,6 @@ import { ArrowDown, ArrowRight, ChevronsDown } from "lucide-react";
 import { STAGE_COUNT, storyState, useStoryUI } from "@/components/3d/story-store";
 import { detectTier } from "@/components/3d/quality";
 import { getLenis } from "@/components/layout/SmoothScroll";
-import { FarmArt, STAGE_ART } from "./StoryIllustrations";
 import { cn } from "@/lib/format";
 import type { EditableContent } from "@/content/en";
 
@@ -129,7 +128,7 @@ export function HeroStory({ hero, story }: Props) {
         )}
 
         {/* legibility scrims */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_75%_at_0%_50%,rgba(251,250,244,0.85)_0%,rgba(251,250,244,0.35)_42%,rgba(251,250,244,0)_64%)] max-md:hidden" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_75%_at_0%_50%,rgba(255,252,243,0.85)_0%,rgba(255,252,243,0.35)_42%,rgba(255,252,243,0)_64%)] max-md:hidden" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-cream via-cream/85 to-transparent md:hidden" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-cream/70 to-transparent" />
 
@@ -263,21 +262,42 @@ function StagePanel({
   );
 }
 
+/**
+ * Real stills rendered from the 3D scenes (public/story). Landscape still for
+ * wide screens, portrait still for phones — framed exactly like the live 3D.
+ */
+function StageStill({ index, priority = false }: { index: number; priority?: boolean }) {
+  const alt = ["EMA tractor cultivating a field", "Avocado harvest in the orchard", "EMA pack-house and delivery trucks", "Export routes from Tanzania", "EMA partnership network"][index];
+  return (
+    <picture>
+      <source media="(max-aspect-ratio: 5/6)" srcSet={`/story/stage${index}-m.webp`} />
+      <img
+        src={`/story/stage${index}-d.webp`}
+        alt={alt}
+        className="absolute inset-0 h-full w-full object-cover"
+        fetchPriority={priority ? "high" : "auto"}
+        loading={priority ? "eager" : "lazy"}
+        decoding="async"
+      />
+    </picture>
+  );
+}
+
 function PosterArt() {
   return (
     <div className="absolute inset-0">
-      <FarmArt />
+      <StageStill index={0} priority />
     </div>
   );
 }
 
-/** 2D story for low-end devices / reduced motion: cross-fading illustrated stages with parallax. */
+/** 2D story for low-end devices / reduced motion: cross-fading real stills with gentle parallax. */
 function FallbackArt({ progress }: { progress: MotionValue<number> }) {
   return (
     <div className="absolute inset-0">
-      {STAGE_ART.map((Art, i) => (
+      {Array.from({ length: STAGE_COUNT }, (_, i) => (
         <FallbackLayer key={i} index={i} progress={progress}>
-          <Art />
+          <StageStill index={i} priority={i === 0} />
         </FallbackLayer>
       ))}
     </div>

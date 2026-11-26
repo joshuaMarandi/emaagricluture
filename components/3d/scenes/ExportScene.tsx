@@ -9,6 +9,19 @@ import { isLand } from "../landmask";
 import { latLonToVec3, smoothstep, STAGE_X } from "../utils";
 import { stageWeight, stagePos } from "../story-store";
 import { brand } from "@/lib/brand";
+import { Emitter, type EmitterConfig } from "../Particles";
+
+const TRAIL: EmitterConfig = {
+  count: 120,
+  color: "#ffffff",
+  size: 1.6,
+  life: [1.2, 2.2],
+  spread: [0.1, 0.06, 0.6],
+  velocity: [-2.5, 0.05, 0],
+  velocityJitter: [0.3, 0.05, 0.1],
+  opacity: 0.35,
+  grow: 3,
+};
 
 const R = 3.4;
 const ORIGIN = { lat: -6.8, lon: 39.28 }; // Dar es Salaam port
@@ -69,6 +82,7 @@ export default function ExportScene({ density = 1 }: { density?: number }) {
   const plane = useRef<THREE.Group>(null);
   const ship = useRef<THREE.Group>(null);
   const bigJet = useRef<THREE.Group>(null);
+  const trailPos = useRef<[number, number, number]>([-30, 9, 3]);
   const pulse = useRef<THREE.Mesh>(null);
   const dots = useRef<THREE.InstancedMesh>(null);
 
@@ -158,7 +172,7 @@ export default function ExportScene({ density = 1 }: { density?: number }) {
       tmp.m.makeBasis(tmp.t, tmp.n, tmp.side);
       plane.current.position.copy(tmp.p);
       plane.current.quaternion.setFromRotationMatrix(tmp.m);
-      const s = Math.min(1, u * 12, (1 - u) * 12) * 0.075;
+      const s = Math.min(1, u * 12, (1 - u) * 12) * 0.11;
       plane.current.scale.setScalar(s);
     }
     // ship across the Indian Ocean
@@ -172,13 +186,15 @@ export default function ExportScene({ density = 1 }: { density?: number }) {
       tmp.m.makeBasis(tmp.t, tmp.n, tmp.side);
       ship.current.position.copy(tmp.p);
       ship.current.quaternion.setFromRotationMatrix(tmp.m);
-      ship.current.scale.setScalar(Math.min(1, u * 10, (1 - u) * 10) * 0.07);
+      ship.current.scale.setScalar(Math.min(1, u * 10, (1 - u) * 10) * 0.09);
     }
-    // big jet crossing the sky behind the globe
+    // big EMA cargo jet sweeping across the foreground, climbing out
     if (bigJet.current) {
-      const u = (time * 0.045) % 1;
-      bigJet.current.position.set(-34 + u * 68, 9 + u * 3.5, -22);
-      bigJet.current.rotation.set(0.05, 0, 0.1);
+      const u = (time * 0.075) % 1;
+      const x = -26 + u * 52;
+      bigJet.current.position.set(x, 9.2 + u * 3.2 + Math.sin(u * Math.PI) * 0.6, 3.5 - u * 4);
+      bigJet.current.rotation.set(-0.12, -0.08, 0.13);
+      trailPos.current = [x - 3.4, 9.0 + u * 3.2, 3.5 - u * 4];
     }
     if (pulse.current) {
       const k = (time * 0.6) % 1;
@@ -191,11 +207,6 @@ export default function ExportScene({ density = 1 }: { density?: number }) {
 
   return (
     <group position={[STAGE_X[3], 0, 0]}>
-      {/* soft reflective water plane under the globe */}
-      <mesh rotation-x={-Math.PI / 2} position={[0, 0.03, -2]} receiveShadow>
-        <circleGeometry args={[16, 64]} />
-        <meshPhysicalMaterial color="#cfe2e6" roughness={0.12} metalness={0.1} clearcoat={1} transparent opacity={0.9} />
-      </mesh>
       <group position={[0, 5.4, -2]} rotation-x={0.32}>
         <group ref={globe}>
           <mesh castShadow>
@@ -239,9 +250,17 @@ export default function ExportScene({ density = 1 }: { density?: number }) {
           </group>
         </group>
       </group>
-      <group ref={bigJet} scale={0.55}>
+      {/* no ground shadow: at this altitude it would read as a dark blob on the savanna */}
+      <group
+        ref={(g) => {
+          bigJet.current = g;
+          g?.traverse((o) => (o.castShadow = false));
+        }}
+        scale={1.3}
+      >
         <Airliner />
       </group>
+      <Emitter config={TRAIL} position={() => trailPos.current} />
     </group>
   );
 }

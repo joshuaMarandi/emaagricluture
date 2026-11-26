@@ -4,113 +4,148 @@ import { useMemo } from "react";
 import type { ThreeElements } from "@react-three/fiber";
 import * as THREE from "three";
 import { getMaterials } from "./materials";
+import { brand } from "@/lib/brand";
 
-/** Procedural cargo/passenger jet in EMA livery. Nose points +X, wings along Z. Length ≈ 6. */
+/** Fuselage profile (radius along the length), lathed and laid along +X (nose at +X). */
+function fuselageGeometry() {
+  const L = 6;
+  const pts: THREE.Vector2[] = [];
+  const N = 40;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N; // 0 = tail, 1 = nose
+    let r: number;
+    if (t < 0.22) r = 0.06 + (0.42 - 0.06) * Math.pow(t / 0.22, 0.75); // tail cone
+    else if (t < 0.86) r = 0.42;
+    else r = 0.42 * Math.sqrt(Math.max(0, 1 - Math.pow((t - 0.86) / 0.14, 2))); // rounded nose
+    pts.push(new THREE.Vector2(Math.max(r, 0.002), t * L - L / 2));
+  }
+  const g = new THREE.LatheGeometry(pts, 32);
+  g.rotateZ(-Math.PI / 2); // lathe axis Y → X, nose +X
+  // lift the tail cone (upswept tail like a real airliner)
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    if (x < -1.7) p.setY(i, p.getY(i) + Math.pow((-1.7 - x) / 1.3, 2) * 0.28);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+function wingGeometry(span: number, root: number, tip: number, sweep: number, thick: number) {
+  const s = new THREE.Shape();
+  s.moveTo(root / 2, 0);
+  s.lineTo(-sweep + tip / 2, span);
+  s.lineTo(-sweep - tip / 2, span);
+  s.lineTo(-root / 2, 0);
+  s.closePath();
+  const g = new THREE.ExtrudeGeometry(s, { depth: thick, bevelEnabled: true, bevelSize: thick * 0.45, bevelThickness: thick * 0.45, bevelSegments: 2 });
+  g.translate(0, 0, -thick / 2);
+  g.rotateX(Math.PI / 2); // span along +Z
+  return g;
+}
+
+/** Procedural twin-engine jet in EMA cargo livery. Nose +X, span along Z. Length ≈ 6. */
 export function Airliner(props: Omit<ThreeElements["group"], "ref">) {
   const m = getMaterials();
-
-  const geos = useMemo(() => {
-    const fuselage = new THREE.CapsuleGeometry(0.42, 4.6, 8, 24).rotateZ(Math.PI / 2);
-    // swept, tapered wing in the XZ plane
-    const wingShape = new THREE.Shape();
-    wingShape.moveTo(0.9, 0);
-    wingShape.lineTo(-0.15, 3.1);
-    wingShape.lineTo(-0.65, 3.1);
-    wingShape.lineTo(-0.75, 0);
-    wingShape.closePath();
-    const wing = new THREE.ExtrudeGeometry(wingShape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
-    wing.rotateX(Math.PI / 2);
-    const finShape = new THREE.Shape();
-    finShape.moveTo(0.4, 0);
-    finShape.lineTo(-0.55, 1.45);
-    finShape.lineTo(-0.95, 1.45);
-    finShape.lineTo(-0.8, 0);
-    finShape.closePath();
-    const fin = new THREE.ExtrudeGeometry(finShape, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
-    const stabShape = new THREE.Shape();
-    stabShape.moveTo(0.3, 0);
-    stabShape.lineTo(-0.3, 1.2);
-    stabShape.lineTo(-0.6, 1.2);
-    stabShape.lineTo(-0.55, 0);
-    stabShape.closePath();
-    const stab = new THREE.ExtrudeGeometry(stabShape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
-    stab.rotateX(Math.PI / 2);
-    return { fuselage, wing, fin, stab };
-  }, []);
+  const geos = useMemo(
+    () => ({
+      fuselage: fuselageGeometry(),
+      wing: wingGeometry(3.2, 1.35, 0.42, 1.05, 0.09),
+      stab: wingGeometry(1.15, 0.6, 0.26, 0.45, 0.05),
+      fin: (() => {
+        const s = new THREE.Shape();
+        s.moveTo(0.35, 0);
+        s.lineTo(-0.45, 1.25);
+        s.lineTo(-0.85, 1.25);
+        s.lineTo(-0.95, 0);
+        s.closePath();
+        const g = new THREE.ExtrudeGeometry(s, { depth: 0.06, bevelEnabled: true, bevelSize: 0.025, bevelThickness: 0.025, bevelSegments: 2 });
+        g.translate(0, 0, -0.03);
+        return g;
+      })(),
+      nacelle: (() => {
+        const pts = [0.2, 0.24, 0.25, 0.25, 0.23, 0.18, 0.12].map((r, i, a) => new THREE.Vector2(r, (i / (a.length - 1)) * 1.0 - 0.5));
+        const g = new THREE.LatheGeometry(pts, 24);
+        g.rotateZ(Math.PI / 2); // inlet at +X
+        g.computeVertexNormals();
+        return g;
+      })(),
+    }),
+    [],
+  );
+  const belly = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d9dde1", roughness: 0.35, metalness: 0.35 }), []);
 
   return (
     <group {...props}>
       <mesh geometry={geos.fuselage} material={m.whitePaint} castShadow />
-      {/* belly + cheatline */}
-      <mesh position={[0, -0.12, 0]} scale={[1, 0.75, 1.01]} rotation-z={Math.PI / 2}>
-        <capsuleGeometry args={[0.4, 4.5, 6, 20]} />
-        <meshStandardMaterial color="#dfe3e6" roughness={0.35} metalness={0.2} />
+      {/* belly fairing + cheatline */}
+      <mesh position={[0.3, -0.2, 0]} scale={[1, 0.45, 0.9]}>
+        <sphereGeometry args={[1.25, 24, 12]} />
+        <primitive object={belly} attach="material" />
       </mesh>
       {[-1, 1].map((s) => (
-        <mesh key={s} position={[0.1, 0.05, s * 0.418]} material={m.leafPaint}>
-          <boxGeometry args={[4.8, 0.06, 0.01]} />
-        </mesh>
-      ))}
-      {/* passenger windows */}
-      {[-1, 1].map((s) =>
-        Array.from({ length: 16 }, (_, i) => (
-          <mesh key={`${s}${i}`} position={[1.7 - i * 0.24, 0.17, s * 0.405]} material={m.charcoal}>
-            <boxGeometry args={[0.08, 0.1, 0.02]} />
+        <group key={s}>
+          <mesh position={[0.35, 0.02, s * 0.405]} rotation-y={s * 0.0} material={m.leafPaint}>
+            <boxGeometry args={[4.0, 0.07, 0.025]} />
           </mesh>
-        )),
-      )}
-      {/* cockpit */}
-      <mesh position={[2.72, 0.17, 0]} rotation-z={-0.35} material={m.charcoal}>
-        <boxGeometry args={[0.22, 0.12, 0.5]} />
+          <mesh position={[0.35, -0.06, s * 0.4]} material={m.goldPaintClean}>
+            <boxGeometry args={[4.0, 0.03, 0.025]} />
+          </mesh>
+          {/* window row */}
+          {Array.from({ length: 22 }, (_, i) => (
+            <mesh key={i} position={[1.95 - i * 0.17, 0.16, s * 0.4]} material={m.tintedGlass}>
+              <boxGeometry args={[0.07, 0.09, 0.02]} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+      {/* cockpit windscreen */}
+      <mesh position={[2.72, 0.17, 0]} rotation-z={-0.55} material={m.tintedGlass}>
+        <boxGeometry args={[0.3, 0.13, 0.52]} />
       </mesh>
-      {/* wings */}
+      {/* wings with dihedral */}
       {[1, -1].map((s) => (
-        <mesh
-          key={s}
-          geometry={geos.wing}
-          position={[0.35, -0.18, s > 0 ? 0.2 : -0.2]}
-          scale={[1, 1, s]}
-          material={m.whitePaint}
-          castShadow
-        />
+        <mesh key={s} geometry={geos.wing} position={[0.25, -0.24, s * 0.3]} rotation-x={s * -0.07} scale={[1, 1, s]} material={m.whitePaint} castShadow />
       ))}
       {/* winglets */}
       {[1, -1].map((s) => (
-        <mesh key={`wl${s}`} position={[-0.5, 0.05, s * 3.32]} rotation-x={s * -0.25} material={m.leafPaint}>
-          <boxGeometry args={[0.45, 0.45, 0.04]} />
+        <mesh key={`wl${s}`} position={[-0.9, 0.0, s * 3.42]} rotation-x={s * -0.3} material={m.leafPaint}>
+          <boxGeometry args={[0.42, 0.55, 0.035]} />
         </mesh>
       ))}
       {/* engines */}
       {[1, -1].map((s) => (
-        <group key={`e${s}`} position={[0.75, -0.5, s * 1.25]}>
-          <mesh rotation-z={Math.PI / 2} material={m.whitePaint} castShadow>
-            <cylinderGeometry args={[0.26, 0.22, 0.95, 20]} />
+        <group key={`e${s}`} position={[0.95, -0.55, s * 1.3]}>
+          <mesh geometry={geos.nacelle} material={m.whitePaint} castShadow />
+          <mesh position-x={0.49} rotation-z={Math.PI / 2} material={m.darkSteel}>
+            <cylinderGeometry args={[0.19, 0.19, 0.02, 24]} />
           </mesh>
-          <mesh position-x={0.48} rotation-z={Math.PI / 2} material={m.charcoal}>
-            <cylinderGeometry args={[0.2, 0.2, 0.03, 20]} />
+          <mesh position-x={0.5} rotation-z={Math.PI / 2} material={m.chrome}>
+            <coneGeometry args={[0.06, 0.12, 16]} />
           </mesh>
-          <mesh position-x={0.47} rotation-z={Math.PI / 2} material={m.leafPaint}>
-            <torusGeometry args={[0.24, 0.035, 8, 24]} />
+          <mesh position={[-0.05, 0.27, 0]} material={m.whitePaint}>
+            <boxGeometry args={[0.7, 0.18, 0.05]} />
           </mesh>
-          <mesh position={[-0.05, 0.25, 0]} material={m.whitePaint}>
-            <boxGeometry args={[0.6, 0.2, 0.06]} />
+          <mesh position-x={0.47} rotation-y={Math.PI / 2} material={m.leafPaint}>
+            <torusGeometry args={[0.235, 0.025, 8, 28]} />
           </mesh>
         </group>
       ))}
       {/* tail */}
-      <mesh geometry={geos.fin} position={[-2.0, 0.25, -0.03]} material={m.leafPaint} castShadow />
-      <mesh position={[-2.55, 1.0, 0]} rotation-z={1.0} material={m.goldPaint}>
-        <boxGeometry args={[0.9, 0.08, 0.075]} />
+      <mesh geometry={geos.fin} position={[-2.05, 0.4, 0]} material={m.leafPaint} castShadow />
+      <mesh position={[-2.55, 1.05, 0]} rotation-z={1.12}>
+        <boxGeometry args={[1.0, 0.11, 0.075]} />
+        <meshStandardMaterial color={brand.gold} roughness={0.3} />
       </mesh>
       {[1, -1].map((s) => (
-        <mesh key={`h${s}`} geometry={geos.stab} position={[-2.2, 0.15, s > 0 ? 0.05 : -0.05]} scale={[1, 1, s]} material={m.whitePaint} />
+        <mesh key={`h${s}`} geometry={geos.stab} position={[-2.35, 0.3, s * 0.1]} scale={[1, 1, s]} material={m.whitePaint} />
       ))}
       {/* nav lights */}
-      <mesh position={[-0.25, -0.1, 3.35]}>
+      <mesh position={[-0.75, -0.08, 3.45]}>
         <sphereGeometry args={[0.04, 8, 8]} />
         <meshBasicMaterial color="#2ecc71" toneMapped={false} />
       </mesh>
-      <mesh position={[-0.25, -0.1, -3.35]}>
+      <mesh position={[-0.75, -0.08, -3.45]}>
         <sphereGeometry args={[0.04, 8, 8]} />
         <meshBasicMaterial color="#e74c3c" toneMapped={false} />
       </mesh>

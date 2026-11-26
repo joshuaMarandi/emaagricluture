@@ -139,11 +139,19 @@ components/3d/
   models/             Tractor, Combine, Wheel, Airliner, CargoShip, shared PBR materials
   fieldMaterial.ts    GPU "treadmill" for crops/wheat (scroll, sway, harvest cut)
 components/sections/HeroStory.tsx    scroll driver (ScrollTrigger), copy panels, stepper, loader, skip
-components/sections/StoryIllustrations.tsx   SVG poster + 2D fallback
+public/story/*.webp                          real 3D stills: instant poster + 2D fallback
 ```
 
-- **All models are procedural** (no downloads) in the logo livery — the 3D bundle is ~230 KB gzipped
-  and loads *after* the page has painted. To use real glTF models, load them with drei's `useGLTF`
+- **Story:** tractor cultivating real ploughed soil → **avocado** harvest in an orchard (crates onto a
+  trailer) → avocado pack-house with refrigerated EMA trucks collecting finished goods at the loading
+  dock → export globe with a large EMA cargo jet → partnership network.
+- **Realism:** models are built procedurally in EMA livery (bold green, gold wheels, mud grime) and dressed
+  with **real photographed CC0 textures** from Poly Haven (soil, laterite, grass, bark, corrugated metal,
+  concrete, asphalt, leaves) under a **real sky photo** that also lights the scene (`public/textures/`,
+  ~2 MB desktop / ~1 MB phone, loaded scene by scene after the page has painted).
+- **Poster / fallback:** `public/story/stage{0-4}-{d,m}.webp` are stills rendered from the 3D itself
+  (re-render with Playwright after changing a scene: open `/?quality=high&snap=1`, scroll to a stage,
+  screenshot the canvas). To use real glTF models, load them with drei's `useGLTF`
   inside the relevant scene (compress with `gltf-transform optimize --compress draco --texture-compress ktx2`)
   and add the credit to `CREDITS.md`.
 - **Quality tiers** (`components/3d/quality.ts`): `high` (desktop: DPR ≤ 1.75, 2k shadows, post-processing),
@@ -154,19 +162,22 @@ components/sections/StoryIllustrations.tsx   SVG poster + 2D fallback
 
 ## 7. Design tokens
 
-Defined once in `app/globals.css` (`:root` CSS variables, exposed to Tailwind via `@theme`):
+Defined once in `app/globals.css` (`:root` CSS variables, exposed to Tailwind via `@theme`).
+v2 palette — bold and warm, anchored on the logo green:
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--ema-leaf` | `#9DB641` | Logo green (tractor + "EMA") — accents, highlights |
-| `--ema-charcoal` | `#3C3C3C` | Logo charcoal (wheels + swoosh) |
-| `--ema-forest` / `-deep` | `#3E5C1E` / `#243812` | Text-safe greens for headings & buttons (AA) |
-| `--ema-gold` | `#D9A33A` | Harvest-gold accent |
-| `--ema-soil` | `#7B5534` | Soil-brown accent |
-| `--ema-cream` / `--ema-mist` | `#FBFAF4` / `#F2F5EA` | Soft glossy surfaces |
+| `--ema-leaf` | `#5DB52A` | Vivid sun-lit leaf green — primary accents |
+| `--ema-logo-leaf` | `#9DB641` | Exact logo green (logo only) |
+| `--ema-forest` / `-deep` | `#2E8B24` / `#173F0D` | Buttons / headings (AA contrast) |
+| `--ema-gold` | `#FFB81C` | Sunflower gold accent |
+| `--ema-orange` | `#FF7A1A` | Mango orange accent |
+| `--ema-soil` | `#8A4B24` | Tanzanian red-earth brown |
+| `--ema-cream` / `--ema-mist` | `#FFFCF3` / `#F3F9E8` | Warm, soft surfaces |
 
-Typography: **Fraunces** (display serif, soft optical axis) + **Plus Jakarta Sans** (body).
+Typography: **Google Sans** (variable 400–700) for headings and body.
 Utilities: `.glass`, `.shine`, `.card-soft`, `.btn-*`, `.field`, `.display`, `.eyebrow`.
+Section and page headings are centred (`SectionHeading` defaults to `align="center"`).
 
 ## 8. Project structure
 

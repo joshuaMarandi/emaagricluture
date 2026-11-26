@@ -6,52 +6,76 @@ import * as THREE from "three";
 import { Tractor } from "../models/Tractor";
 import { Emitter, type EmitterConfig } from "../Particles";
 import { makeFieldMaterial } from "../fieldMaterial";
-import { getCropGeometry } from "../plantGeometries";
-import { getNoiseTexture, mulberry32, STAGE_X } from "../utils";
+import { mulberry32, STAGE_X } from "../utils";
 import { stageWeight, storyState } from "../story-store";
 import { getMaterials } from "../models/materials";
+import { useFoliageTexture, useSurface } from "../assets";
 
-const HALF = 18; // field half-length along X
-const ROWS = 31;
-const ROW_GAP = 0.8;
+const HALF = 20; // field half-length along X
+const ROWS = 30;
+const ROW_GAP = 0.75;
+const FURROW_TILE = 5.4; // metres covered by one tile of the furrow photo
+
+/** Two crossed quads showing the seedling cell of the foliage atlas. */
+function seedlingGeometry() {
+  const parts: number[] = [];
+  const uvs: number[] = [];
+  const normals: number[] = [];
+  const idx: number[] = [];
+  const h = 0.62;
+  const w = 0.62;
+  for (let k = 0; k < 2; k++) {
+    const a = (k * Math.PI) / 2 + 0.4;
+    const dx = Math.cos(a) * (w / 2);
+    const dz = Math.sin(a) * (w / 2);
+    const base = parts.length / 3;
+    parts.push(-dx, 0, -dz, dx, 0, dz, dx, h, dz, -dx, h, -dz);
+    uvs.push(0.5, 0, 1, 0, 1, 0.5, 0.5, 0.5);
+    for (let i = 0; i < 4; i++) normals.push(0, 0.85, 0.5);
+    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(parts, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  g.setIndex(idx);
+  return g;
+}
 
 /**
- * Scene 1 — FARMING. A tractor in EMA livery cultivating rows of young crops.
- * Uses a treadmill: the field scrolls under the tractor so it can drive forever
- * while staying framed by the camera.
+ * Scene 1 — FARMING. The EMA tractor cultivates rows of young plants in real
+ * ploughed soil. Treadmill: the field scrolls under the tractor, so it drives
+ * forever while staying framed by the camera.
  */
 export default function FarmScene({ density = 1 }: { density?: number }) {
   const distance = useRef(0);
   const lastTarget = useRef(0);
+  const fieldW = HALF * 2 + 8;
+  const fieldD = ROWS * ROW_GAP + 6;
+  const soil = useSurface("furrows", [fieldW / FURROW_TILE, fieldD / FURROW_TILE]);
+  const foliage = useFoliageTexture();
 
-  const soilTex = useMemo(() => {
-    const t = getNoiseTexture("soil", [112, 78, 52], 34, 8).clone();
-    t.repeat.set(10, 7);
-    t.needsUpdate = true;
-    return t;
-  }, []);
-  const ridgeTex = useMemo(() => {
-    const t = getNoiseTexture("ridge", [126, 88, 58], 30, 8).clone();
-    t.repeat.set(1, 12);
-    t.needsUpdate = true;
-    return t;
-  }, []);
+  const soilMat = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: soil.map,
+        normalMap: soil.normalMap,
+        normalScale: new THREE.Vector2(1.6, 1.6),
+        roughness: 1,
+        color: "#f2c9a6",
+      }),
+    [soil],
+  );
 
   const crop = useMemo(() => {
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide });
-    const uniforms = makeFieldMaterial(mat, { half: HALF, sway: 0.35 });
-    return { mat, uniforms };
-  }, []);
+    const mat = new THREE.MeshStandardMaterial({ map: foliage, alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.8, color: "#dff0c0" });
+    const uniforms = makeFieldMaterial(mat, { half: HALF, sway: 0.25 });
+    return { mat, uniforms, geo: seedlingGeometry() };
+  }, [foliage]);
 
-  const perRow = Math.round(76 * density);
+  const perRow = Math.round(70 * density);
   const cropCount = ROWS * perRow;
   const cropRef = useRef<THREE.InstancedMesh>(null);
-  const ridgeRef = useRef<THREE.InstancedMesh>(null);
-  const ridgeGeo = useMemo(
-    // half-cylinder (dome up) lying along X
-    () => new THREE.CylinderGeometry(0.26, 0.26, HALF * 2, 10, 1, false, 0, Math.PI).rotateZ(Math.PI / 2),
-    [],
-  );
 
   useLayoutEffect(() => {
     const rnd = mulberry32(11);
@@ -60,115 +84,105 @@ export default function FarmScene({ density = 1 }: { density?: number }) {
     let k = 0;
     for (let r = 0; r < ROWS; r++) {
       const z = (r - (ROWS - 1) / 2) * ROW_GAP;
-      o.position.set(0, 0, z);
-      o.rotation.set(0, 0, 0);
-      o.scale.set(1, 0.55, 1);
-      o.updateMatrix();
-      ridgeRef.current!.setMatrixAt(r, o.matrix);
       for (let i = 0; i < perRow; i++) {
-        const x = -HALF + (i / perRow) * HALF * 2 + (rnd() - 0.5) * 0.12;
-        const s = 0.5 + rnd() * 0.35;
-        o.position.set(x, 0.1, z + (rnd() - 0.5) * 0.08);
+        // leave the lane the tractor is cultivating freshly tilled
+        const x = -HALF + (i / perRow) * HALF * 2 + (rnd() - 0.5) * 0.15;
+        const s = 0.55 + rnd() * 0.45;
+        o.position.set(x, 0.02, z + (rnd() - 0.5) * 0.08);
         o.rotation.set(0, rnd() * Math.PI * 2, 0);
-        o.scale.set(s, s * (0.9 + rnd() * 0.3), s);
+        o.scale.set(s, s * (0.85 + rnd() * 0.3), s);
         o.updateMatrix();
         cropRef.current!.setMatrixAt(k, o.matrix);
-        cropRef.current!.setColorAt(k, c.setHSL(0.24 + (rnd() - 0.5) * 0.03, 0.55, 0.5 + (rnd() - 0.5) * 0.12));
+        cropRef.current!.setColorAt(k, c.setHSL(0.24 + (rnd() - 0.5) * 0.04, 0.4, 0.78 + (rnd() - 0.5) * 0.15));
         k++;
       }
     }
-    ridgeRef.current!.instanceMatrix.needsUpdate = true;
     cropRef.current!.instanceMatrix.needsUpdate = true;
     if (cropRef.current!.instanceColor) cropRef.current!.instanceColor.needsUpdate = true;
   }, [perRow]);
 
   useFrame((state, dt) => {
     if (stageWeight(0) <= 0) return;
-    // base cruise + a push from scroll velocity so the tractor reacts to the user
     const scrollVel = Math.abs(storyState.target - lastTarget.current) / Math.max(dt, 1e-3);
     lastTarget.current = storyState.target;
     const speed = 1.15 + Math.min(scrollVel * 12, 3);
     distance.current += dt * speed;
     crop.uniforms.uOffset.value = distance.current;
     crop.uniforms.uTime.value = state.clock.elapsedTime;
-    soilTex.offset.x = (distance.current / (HALF * 2)) * soilTex.repeat.x;
-    ridgeTex.offset.y = (distance.current / (HALF * 2)) * ridgeTex.repeat.y;
+    const off = (distance.current / FURROW_TILE) % 1;
+    soil.map.offset.x = off;
+    if (soil.normalMap) soil.normalMap.offset.x = off;
   });
 
   const getDistance = () => distance.current;
 
   const dust: EmitterConfig = useMemo(
     () => ({
-      count: Math.round(110 * density),
-      color: "#c9a77a",
-      size: 1.1,
-      life: [1.4, 2.8],
-      spread: [0.25, 0.1, 1.15],
-      velocity: [-1.4, 0.55, 0],
-      velocityJitter: [0.4, 0.3, 0.35],
+      count: Math.round(130 * density),
+      color: "#b98c68",
+      size: 1.3,
+      life: [1.4, 3.0],
+      spread: [0.25, 0.1, 1.3],
+      velocity: [-1.5, 0.6, 0],
+      velocityJitter: [0.4, 0.3, 0.4],
       gravity: -0.05,
-      opacity: 0.32,
-      grow: 2.4,
+      opacity: 0.28,
+      grow: 2.6,
     }),
     [density],
   );
   const wheelDust: EmitterConfig = useMemo(
-    () => ({ ...dust, count: Math.round(50 * density), size: 0.7, spread: [0.2, 0.05, 0.15], opacity: 0.25 }),
+    () => ({ ...dust, count: Math.round(60 * density), size: 0.8, spread: [0.2, 0.05, 0.2], opacity: 0.22 }),
     [dust, density],
   );
 
   return (
     <group position={[STAGE_X[0], 0, 0]}>
-      {/* tilled soil + ridges */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.005} receiveShadow>
-        <planeGeometry args={[HALF * 2 + 6, ROWS * ROW_GAP + 4]} />
-        <meshStandardMaterial map={soilTex} roughness={1} />
+      <mesh rotation-x={-Math.PI / 2} position-y={0.012} receiveShadow material={soilMat}>
+        <planeGeometry args={[fieldW, fieldD]} />
       </mesh>
-      <instancedMesh ref={ridgeRef} args={[ridgeGeo, undefined, ROWS]} receiveShadow>
-        <meshStandardMaterial map={ridgeTex} roughness={1} />
-      </instancedMesh>
-      <instancedMesh ref={cropRef} args={[getCropGeometry(), crop.mat, cropCount]} frustumCulled={false} />
+      <instancedMesh ref={cropRef} args={[crop.geo, crop.mat, cropCount]} frustumCulled={false} />
 
-      <Tractor getDistance={getDistance} position={[0, 0.02, 0.4]} />
-      <Emitter config={dust} position={[-2.5, 0.25, 0.4]} />
-      <Emitter config={wheelDust} position={[-1.4, 0.1, 1.38]} />
-      <Emitter config={wheelDust} position={[-1.4, 0.1, -0.58]} />
+      <Tractor getDistance={getDistance} position={[0, 0.02, 0.35]} />
+      <Emitter config={dust} position={[-2.9, 0.25, 0.35]} />
+      <Emitter config={wheelDust} position={[-1.5, 0.1, 1.45]} />
+      <Emitter config={wheelDust} position={[-1.5, 0.1, -0.75]} />
 
       <Homestead />
     </group>
   );
 }
 
-/** A small farmstead in the background so "farm" reads instantly. */
+/** Farmstead in the background: plastered barn with corrugated green roof, steel silos. */
 function Homestead() {
   const m = getMaterials();
+  const roof = useSurface("factorywall", [3, 1.5]);
+  const silo = useSurface("corrugated", [6, 2]);
+  const roofMat = useMemo(() => new THREE.MeshStandardMaterial({ map: roof.map, normalMap: roof.normalMap, roughness: 0.55, metalness: 0.4, side: THREE.DoubleSide }), [roof]);
+  const siloMat = useMemo(() => new THREE.MeshStandardMaterial({ map: silo.map, normalMap: silo.normalMap, roughness: 0.5, metalness: 0.1, color: "#ffffff" }), [silo]);
   return (
     <group position={[-17, 0, -30]} rotation-y={0.35}>
-      {/* barn */}
-      <mesh position={[0, 1.6, 0]} castShadow receiveShadow material={m.whitePaint}>
-        <boxGeometry args={[6, 3.2, 4]} />
+      <mesh position={[0, 1.9, 0]} castShadow receiveShadow>
+        <boxGeometry args={[8, 3.8, 5]} />
+        <meshStandardMaterial color="#f3efe6" roughness={0.9} />
       </mesh>
-      {/* gable roof: triangular prism, apex up, flattened */}
-      <mesh position={[0, 4.03, 0]} rotation-x={-Math.PI / 2} scale={[1, 1, 0.45]} castShadow material={m.leafPaint}>
-        <cylinderGeometry args={[3.7, 3.7, 4.3, 3]} />
+      {/* pitched roof: two corrugated planes */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[0, 4.55, s * 1.32]} rotation-x={s * 0.62} material={roofMat} castShadow>
+          <planeGeometry args={[8.6, 3.2]} />
+        </mesh>
+      ))}
+      <mesh position={[0, 1.45, 2.52]} material={m.leafDarkPaint}>
+        <boxGeometry args={[2.4, 2.9, 0.06]} />
       </mesh>
-      <mesh position={[0, 1.2, 2.02]} material={m.leafDarkPaint}>
-        <boxGeometry args={[1.8, 2.4, 0.06]} />
-      </mesh>
-      {/* silos */}
-      {[0, 1].map((i) => (
-        <group key={i} position={[4.6 + i * 2.3, 0, -0.6]}>
-          <mesh position-y={2.8} castShadow material={m.steel}>
-            <cylinderGeometry args={[1, 1, 5.6, 28]} />
+      {[0, 1, 2].map((i) => (
+        <group key={i} position={[6.4 + i * 2.6, 0, -0.8]}>
+          <mesh position-y={3.4} material={siloMat} castShadow>
+            <cylinderGeometry args={[1.15, 1.15, 6.8, 32, 1, true]} />
           </mesh>
-          <mesh position-y={6.05} castShadow material={m.leafPaint}>
-            <coneGeometry args={[1.08, 0.95, 28]} />
+          <mesh position-y={7.25} material={m.steel} castShadow>
+            <coneGeometry args={[1.22, 0.9, 32]} />
           </mesh>
-          {[1.2, 2.4, 3.6, 4.8].map((y) => (
-            <mesh key={y} position-y={y} material={m.darkSteel}>
-              <torusGeometry args={[1.005, 0.025, 6, 40]} />
-            </mesh>
-          ))}
         </group>
       ))}
     </group>

@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { PageHero } from "@/components/ui/PageHero";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ShopFilters } from "@/components/shop/ShopFilters";
-import { db } from "@/lib/data";
+import { db, safeRead } from "@/lib/data";
 import { FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
 import { formatTZS } from "@/lib/format";
 
@@ -19,8 +19,8 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   const num = (v?: string) => (v && /^\d+$/.test(v) ? Number(v) : undefined);
   const sort = (["featured", "price-asc", "price-desc", "newest"] as const).find((s) => s === sp.sort) ?? "featured";
   const [categories, products] = await Promise.all([
-    db().listCategories(),
-    db().listProducts({ category: sp.category, q: sp.q?.slice(0, 80), minPrice: num(sp.min), maxPrice: num(sp.max), sort }),
+    safeRead("categories", () => db().listCategories(), []),
+    safeRead("products", () => db().listProducts({ category: sp.category, q: sp.q?.slice(0, 80), minPrice: num(sp.min), maxPrice: num(sp.max), sort }), []),
   ]);
 
   return (

@@ -12,10 +12,10 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** Camera position + look target for each stage (world space). */
 const KEYS = [
   { pos: v(6.4, 2.6, 9.4), look: v(0.4, 1.3, 0.2) }, // farm — 3/4 front of the tractor
-  { pos: v(51.0, 8.6, 13.6), look: v(39.8, 1.4, 0.8) }, // harvest — combine + trailer
-  { pos: v(81.2, 3.9, 9.4), look: v(80.2, 1.7, -2.4) }, // processing — just inside the hall
-  { pos: v(122.4, 6.0, 16.2), look: v(122, 5.2, -2) }, // export — globe
-  { pos: v(162, 5.2, 18.5), look: v(162, 4.4, 0) }, // partners — network
+  { pos: v(65, 8.4, 15.5), look: v(54.5, 1.4, -2.6) }, // harvest — avocado orchard + crate trailer
+  { pos: v(138, 8.2, 22), look: v(126.5, 1.6, -3.2) }, // processing — hall, loading dock and trucks
+  { pos: v(168.4, 6.0, 16.2), look: v(168, 5.2, -2) }, // export — globe
+  { pos: v(215, 5.2, 18.5), look: v(215, 4.4, 0) }, // partners — network
 ];
 /** Arc height / pull-back between consecutive stages (gives a gliding drone move). */
 const LIFT = [

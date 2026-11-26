@@ -61,14 +61,7 @@ export function FeaturedProducts({ products }: { products: ProductWithDetails[] 
   return (
     <section className="section-y" aria-labelledby="featured-title">
       <div className="container-ema">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <SectionHeading eyebrow="From our facility" title="Featured products" intro="Processed and packed in Tanzania, delivered to your door." />
-          <Reveal>
-            <Link href="/shop" className="btn btn-ghost">
-              Shop all products <ArrowRight className="size-4" aria-hidden />
-            </Link>
-          </Reveal>
-        </div>
+        <SectionHeading eyebrow="From our facility" title="Featured products" intro="Processed and packed in Tanzania, delivered to your door." />
         <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {products.slice(0, 4).map((p, i) => (
             <Reveal key={p.id} delay={i * 0.08}>
@@ -76,6 +69,11 @@ export function FeaturedProducts({ products }: { products: ProductWithDetails[] 
             </Reveal>
           ))}
         </div>
+        <Reveal className="mt-10 text-center">
+          <Link href="/shop" className="btn btn-primary">
+            Shop all products <ArrowRight className="size-4" aria-hidden />
+          </Link>
+        </Reveal>
       </div>
     </section>
   );
@@ -95,7 +93,7 @@ export function HowItWorks() {
         <div className="absolute -right-40 bottom-0 size-[30rem] rounded-full bg-gold/15 blur-3xl" />
       </div>
       <div className="container-ema relative">
-        <Reveal className="max-w-3xl">
+        <Reveal className="mx-auto max-w-3xl text-center">
           <p className="eyebrow !text-leaf-300">How it works</p>
           <h2 id="how-title" className="mt-3 font-display text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
             One chain, one standard — from seed to shipment.
@@ -120,7 +118,7 @@ export function HowItWorks() {
             </Reveal>
           ))}
         </ol>
-        <Reveal className="mt-10 flex flex-wrap gap-3">
+        <Reveal className="mt-10 flex flex-wrap justify-center gap-3">
           <Link href="/services" className="btn btn-gold">
             Explore our services <ArrowRight className="size-4" aria-hidden />
           </Link>

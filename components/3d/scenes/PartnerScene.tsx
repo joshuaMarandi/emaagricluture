@@ -168,7 +168,7 @@ export default function PartnerScene({ density = 1 }: { density?: number }) {
           </mesh>
           <HubIcon kind={h.key} />
           <Html center position={[0, -1.15, 0]} zIndexRange={[20, 0]} style={{ pointerEvents: "none" }}>
-            <span className="whitespace-nowrap rounded-full border border-white/70 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#243812] shadow-sm backdrop-blur">
+            <span className="whitespace-nowrap rounded-full border border-white/70 bg-white/80 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-forest-deep shadow-sm backdrop-blur">
               {h.label}
             </span>
           </Html>

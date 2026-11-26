@@ -94,4 +94,4 @@ export function latLonToVec3(lat: number, lon: number, r: number, target = new T
 }
 
 /** World X centre of each stage. Scenes are laid out along X, the camera glides between them. */
-export const STAGE_X = [0, 40, 80, 122, 162] as const;
+export const STAGE_X = [0, 55, 110, 168, 215] as const;

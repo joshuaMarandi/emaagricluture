@@ -1,54 +1,54 @@
 @import "tailwindcss";
 
 /* =========================================================================
-   EMA AGRICULTURE — DESIGN TOKENS
-   Brand colours are sampled from the official logo (public/brand/logo.pdf):
-     leaf   #9DB641  — tractor body + "EMA" lettering
-     char   #3C3C3C  — wheels + swoosh
-   Supporting colours were chosen to harmonise with them (see README → Design).
-   Change a value here and it updates the whole site (and the 3D scene, which
-   reads the same values from lib/brand.ts).
+   EMA AGRICULTURE — DESIGN TOKENS  (v2: bold & warm)
+   Anchored on the logo (leaf #9DB641 + charcoal #3C3C3C) but pushed to a
+   brighter, sun-lit, warmer green with sunflower gold and mango orange accents
+   so the site feels energetic rather than muted. Change a value here and it
+   updates the whole site; the 3D scene reads the same values from lib/brand.ts.
    ========================================================================= */
 
 :root {
   /* Brand */
-  --ema-leaf: #9db641;
-  --ema-charcoal: #3c3c3c;
+  --ema-leaf: #5db52a; /* vivid sun-lit leaf green (primary) */
+  --ema-logo-leaf: #9db641; /* exact logo green, for the logo only */
+  --ema-charcoal: #2f2f2f;
 
-  /* Leaf scale (generated around the logo green) */
-  --ema-leaf-50: #f6f9ec;
-  --ema-leaf-100: #ebf2d3;
-  --ema-leaf-200: #d8e6a9;
-  --ema-leaf-300: #c1d676;
-  --ema-leaf-400: #abc555;
-  --ema-leaf-500: #9db641;
-  --ema-leaf-600: #7e9530;
-  --ema-leaf-700: #5f7226;
-  --ema-leaf-800: #44531e;
-  --ema-leaf-900: #2c3714;
+  /* Leaf scale */
+  --ema-leaf-50: #f2fae8;
+  --ema-leaf-100: #e2f4cc;
+  --ema-leaf-200: #c6e99c;
+  --ema-leaf-300: #a3da66;
+  --ema-leaf-400: #7fc83f;
+  --ema-leaf-500: #5db52a;
+  --ema-leaf-600: #46991f;
+  --ema-leaf-700: #367a18;
+  --ema-leaf-800: #285c13;
+  --ema-leaf-900: #1a3e0c;
 
-  /* Deep forest — text-safe green for headings and buttons (AA on white) */
-  --ema-forest: #3e5c1e;
-  --ema-forest-deep: #243812;
+  /* Deep greens — text-safe (AA on white) */
+  --ema-forest: #2e8b24;
+  --ema-forest-deep: #173f0d;
 
   /* Accents */
-  --ema-gold: #d9a33a; /* warm harvest gold */
-  --ema-gold-soft: #f6e7c4;
-  --ema-soil: #7b5534; /* deep soil brown */
+  --ema-gold: #ffb81c; /* sunflower gold */
+  --ema-gold-soft: #fff0c2;
+  --ema-orange: #ff7a1a; /* mango orange */
+  --ema-soil: #8a4b24; /* Tanzanian red-earth brown */
 
   /* Neutrals / surfaces */
-  --ema-ink: #1d2318;
-  --ema-muted: #5e6657;
-  --ema-line: #e6e9df;
-  --ema-cream: #fbfaf4;
-  --ema-mist: #f2f5ea;
+  --ema-ink: #15200f;
+  --ema-muted: #56604f;
+  --ema-line: #e5ebdc;
+  --ema-cream: #fffcf3;
+  --ema-mist: #f3f9e8;
   --ema-white: #ffffff;
 
   /* Effects */
-  --ema-shadow-soft: 0 1px 2px rgb(29 35 24 / 0.04), 0 8px 24px -8px rgb(29 35 24 / 0.1);
-  --ema-shadow-lift: 0 2px 4px rgb(29 35 24 / 0.04), 0 24px 48px -16px rgb(62 92 30 / 0.22);
-  --ema-glass: rgb(255 255 255 / 0.62);
-  --ema-glass-border: rgb(255 255 255 / 0.75);
+  --ema-shadow-soft: 0 1px 2px rgb(21 32 15 / 0.04), 0 8px 24px -8px rgb(21 32 15 / 0.1);
+  --ema-shadow-lift: 0 2px 4px rgb(21 32 15 / 0.04), 0 24px 48px -16px rgb(46 139 36 / 0.28);
+  --ema-glass: rgb(255 255 255 / 0.66);
+  --ema-glass-border: rgb(255 255 255 / 0.8);
   --ema-shine: linear-gradient(135deg, rgb(255 255 255 / 0.9) 0%, rgb(255 255 255 / 0) 55%);
 
   /* Spacing rhythm */
@@ -77,6 +77,8 @@
   --color-gold: var(--ema-gold);
   --color-gold-soft: var(--ema-gold-soft);
   --color-soil: var(--ema-soil);
+  --color-orange: var(--ema-orange);
+  --color-logo-leaf: var(--ema-logo-leaf);
   --color-charcoal: var(--ema-charcoal);
   --color-ink: var(--ema-ink);
   --color-muted: var(--ema-muted);
@@ -84,8 +86,8 @@
   --color-cream: var(--ema-cream);
   --color-mist: var(--ema-mist);
 
-  --font-display: var(--font-fraunces), "Georgia", serif;
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-google-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-google-sans), ui-sans-serif, system-ui, sans-serif;
 
   --shadow-soft: var(--ema-shadow-soft);
   --shadow-lift: var(--ema-shadow-lift);
@@ -129,7 +131,21 @@ html.lenis body {
   overflow: hidden;
 }
 
+@layer base {
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+}
+
 @layer components {
+  .font-display {
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
   .container-ema {
     width: 100%;
     max-width: 82rem;
@@ -148,11 +164,10 @@ html.lenis body {
   }
   .display {
     font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    line-height: 1.02;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.04;
     color: var(--ema-forest-deep);
-    font-variation-settings: "SOFT" 100, "opsz" 144;
   }
   /* Soft glossy glass card */
   .glass {
@@ -204,12 +219,12 @@ html.lenis body {
     transform: translateY(1px) scale(0.99);
   }
   .btn-primary {
-    background: linear-gradient(180deg, #4c6f25 0%, var(--ema-forest) 100%);
+    background: linear-gradient(180deg, #4fb036 0%, var(--ema-forest) 100%);
     color: #fff;
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 10px 24px -10px rgb(62 92 30 / 0.7);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 10px 24px -10px rgb(46 139 36 / 0.6);
   }
   .btn-primary:hover {
-    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 16px 32px -12px rgb(62 92 30 / 0.8);
+    box-shadow: 0 1px 0 rgb(255 255 255 / 0.25) inset, 0 16px 32px -12px rgb(46 139 36 / 0.75);
     transform: translateY(-1px);
   }
   .btn-ghost {
@@ -223,9 +238,9 @@ html.lenis body {
     border-color: var(--ema-leaf-300);
   }
   .btn-gold {
-    background: linear-gradient(180deg, #e6b24c 0%, var(--ema-gold) 100%);
+    background: linear-gradient(180deg, #ffc94a 0%, var(--ema-gold) 100%);
     color: var(--ema-forest-deep);
-    box-shadow: 0 10px 24px -12px rgb(217 163 58 / 0.9);
+    box-shadow: 0 10px 24px -12px rgb(255 152 0 / 0.7);
   }
   .field {
     width: 100%;
@@ -241,7 +256,7 @@ html.lenis body {
   .field:focus {
     outline: none;
     border-color: var(--ema-leaf-500);
-    box-shadow: 0 0 0 4px rgb(157 182 65 / 0.2);
+    box-shadow: 0 0 0 4px rgb(93 181 42 / 0.22);
   }
   .label {
     display: block;

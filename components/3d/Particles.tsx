@@ -65,7 +65,8 @@ export function Emitter({
   rate = 1,
 }: {
   config: EmitterConfig;
-  position?: [number, number, number];
+  /** spawn point (local), or a function returning it each frame (world-space trails) */
+  position?: [number, number, number] | (() => [number, number, number]);
   active?: boolean | (() => boolean);
   /** emission multiplier (or function for dynamic rate) */
   rate?: number | (() => number);
@@ -117,12 +118,13 @@ export function Emitter({
     const age = geometry.getAttribute("aAge") as THREE.BufferAttribute;
     const life = geometry.getAttribute("aLife") as THREE.BufferAttribute;
     const g = config.gravity ?? 0;
+    const origin = typeof position === "function" ? position() : position;
     const spawn = (i: number) => {
       pos.setXYZ(
         i,
-        position[0] + (Math.random() * 2 - 1) * config.spread[0],
-        position[1] + (Math.random() * 2 - 1) * config.spread[1],
-        position[2] + (Math.random() * 2 - 1) * config.spread[2],
+        origin[0] + (Math.random() * 2 - 1) * config.spread[0],
+        origin[1] + (Math.random() * 2 - 1) * config.spread[1],
+        origin[2] + (Math.random() * 2 - 1) * config.spread[2],
       );
       velocities[i * 3] = config.velocity[0] + (Math.random() * 2 - 1) * config.velocityJitter[0];
       velocities[i * 3 + 1] = config.velocity[1] + (Math.random() * 2 - 1) * config.velocityJitter[1];

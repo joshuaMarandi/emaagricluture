@@ -5,7 +5,9 @@ import { useFrame } from "@react-three/fiber";
 import { RoundedBox, useTexture } from "@react-three/drei";
 import * as THREE from "three";
 import { getMaterials } from "../models/materials";
-import { getNoiseTexture, mulberry32, STAGE_X } from "../utils";
+import { mulberry32, STAGE_X } from "../utils";
+import { useSurface } from "../assets";
+import { Truck } from "../models/Truck";
 import { stageWeight } from "../story-store";
 import { brand } from "@/lib/brand";
 
@@ -31,12 +33,12 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
   logo.colorSpace = THREE.SRGBColorSpace;
   logo.anisotropy = 4;
 
-  const floorTex = useMemo(() => {
-    const tex = getNoiseTexture("concrete", [196, 198, 192], 12, 6).clone();
-    tex.repeat.set(6, 4);
-    tex.needsUpdate = true;
-    return tex;
-  }, []);
+  const floor = useSurface("concrete", [7, 4]);
+  const wall = useSurface("factorywall", [9, 2.2]);
+  const roof = useSurface("corrugated", [10, 6]);
+  const yard = useSurface("asphalt", [6, 6]);
+  const wallMat = useMemo(() => new THREE.MeshStandardMaterial({ map: wall.map, normalMap: wall.normalMap, roughness: 0.5, metalness: 0.45 }), [wall]);
+  const roofMat = useMemo(() => new THREE.MeshStandardMaterial({ map: roof.map, normalMap: roof.normalMap, roughness: 0.4, metalness: 0.7, color: "#eef0f2" }), [roof]);
 
   const beltTex = useMemo(() => {
     const c = document.createElement("canvas");
@@ -65,7 +67,7 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
       {/* building shell */}
       <mesh position={[0, 0.05, -2]} receiveShadow>
         <boxGeometry args={[28, 0.12, 17]} />
-        <meshStandardMaterial map={floorTex} roughness={0.22} metalness={0.05} envMapIntensity={0.9} />
+        <meshStandardMaterial map={floor.map} roughness={0.32} metalness={0.05} envMapIntensity={0.9} color="#e9e7e1" />
       </mesh>
       {/* safety walkway lines */}
       {[1.2, -3.6].map((z) => (
@@ -94,14 +96,34 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
           <meshStandardMaterial map={logo} transparent roughness={0.4} emissive="#ffffff" emissiveMap={logo} emissiveIntensity={0.15} />
         </mesh>
       </group>
-      {/* side walls */}
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 14, 3.3, -5]} castShadow receiveShadow material={m.whitePaint}>
-          <boxGeometry args={[0.3, 6.6, 11]} />
+      {/* side walls — green corrugated cladding; right wall has two loading doors */}
+      <mesh position={[-14, 3.3, -2.1]} castShadow receiveShadow material={wallMat}>
+        <boxGeometry args={[0.3, 6.6, 16.8]} />
+      </mesh>
+      {/* right-wall segments around the two dock doors (z -8.3…-4.9 and -1.4…2.0) */}
+      {[
+        [-9.4, 2.2],
+        [-3.15, 3.5],
+        [4.15, 4.3],
+      ].map(([z, len]) => (
+        <mesh key={z} position={[14, 3.3, z]} castShadow receiveShadow material={wallMat}>
+          <boxGeometry args={[0.3, 6.6, len]} />
         </mesh>
       ))}
-      {/* roof + skylights */}
-      <mesh position={[0, 6.75, -2]} castShadow material={m.whitePaint}>
+      {/* door headers above the two openings */}
+      {[-6.6, 0.3].map((z) => (
+        <group key={z}>
+          <mesh position={[14, 4.85, z]} material={wallMat}>
+            <boxGeometry args={[0.3, 3.5, 3.4]} />
+          </mesh>
+          {/* half-raised roller shutter */}
+          <mesh position={[14.02, 2.85, z]} material={m.steel}>
+            <boxGeometry args={[0.08, 0.5, 3.3]} />
+          </mesh>
+        </group>
+      ))}
+      {/* roof — corrugated metal */}
+      <mesh position={[0, 6.75, -2]} castShadow material={roofMat}>
         <boxGeometry args={[28.6, 0.3, 17.4]} />
       </mesh>
       {[-7, 0, 7].map((x) => (
@@ -190,10 +212,41 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
       <MovingItems kind="carton" path={PATH_CARTON} count={6} speed={0.11} />
 
       {/* 4. pallets of finished goods + forklift */}
-      <PalletStack position={[12.2, 0.1, -1.2]} />
-      <PalletStack position={[12.2, 0.1, -4.4]} layers={3} />
-      <PalletStack position={[9.2, 0.1, -6.8]} layers={2} />
-      <Forklift position={[8.6, 0.1, 2.2]} rotation-y={-0.6} />
+      <PalletStack position={[11.2, 0.1, -3.6]} />
+      <PalletStack position={[11.2, 0.1, -8.6]} layers={3} />
+      <PalletStack position={[8.6, 0.1, -8.6]} layers={2} />
+
+      {/* ── outside: loading dock, yard and trucks collecting finished goods ── */}
+      <mesh rotation-x={-Math.PI / 2} position={[27, 0.03, -2]} receiveShadow>
+        <planeGeometry args={[26, 30]} />
+        <meshStandardMaterial map={yard.map} roughness={0.9} color="#cfcfcf" />
+      </mesh>
+      {/* bay markings */}
+      {[-9.2, -3.8, 2.9].map((z) => (
+        <mesh key={z} rotation-x={-Math.PI / 2} position={[21, 0.045, z]}>
+          <planeGeometry args={[11, 0.12]} />
+          <meshStandardMaterial color="#f4f4f0" roughness={0.6} />
+        </mesh>
+      ))}
+      {/* dock apron + leveller ramps */}
+      <mesh position={[15.1, 0.55, -3.1]} castShadow receiveShadow>
+        <boxGeometry args={[2.0, 1.0, 13]} />
+        <meshStandardMaterial map={floor.map} color="#d8d6d0" roughness={0.6} />
+      </mesh>
+      {[-6.6, 0.3].map((z) => (
+        <mesh key={z} position={[15.1, 1.07, z]} material={m.darkSteel}>
+          <boxGeometry args={[2.0, 0.06, 2.4]} />
+        </mesh>
+      ))}
+      {/* dock bumpers */}
+      {[-6.6, 0.3].flatMap((z) => [-1.3, 1.3].map((dz) => (
+        <mesh key={`${z}${dz}`} position={[16.15, 0.8, z + dz]} material={m.chassis}>
+          <boxGeometry args={[0.15, 0.4, 0.25]} />
+        </mesh>
+      )))}
+      <Truck position={[20.05, 0, -6.6]} />
+      <Truck position={[20.05, 0, 0.3]} doorsOpen />
+      <DockForklift />
     </group>
   );
 }
@@ -360,7 +413,32 @@ function PalletStack({ position, layers = 4 }: { position: [number, number, numb
   );
 }
 
-function Forklift(props: { position: [number, number, number]; "rotation-y"?: number }) {
+/** Forklift shuttling a pallet of cartons from the hall into the open truck. */
+function DockForklift() {
+  const ref = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (!ref.current || stageWeight(2) <= 0) return;
+    const t = (state.clock.elapsedTime * 0.12) % 1;
+    // out (loaded) → in (empty) → out …
+    const p = t < 0.5 ? t * 2 : 2 - t * 2;
+    const e = p * p * (3 - 2 * p);
+    const x = 10.2 + e * 7.0;
+    ref.current.position.set(x, 0.1 + THREE.MathUtils.smoothstep(x, 13.6, 14.6) * 1.0, 0.3);
+    ref.current.rotation.y = 0;
+    const pallet = ref.current.getObjectByName("pallet");
+    if (pallet) pallet.visible = t < 0.5;
+  });
+  return (
+    <group ref={ref}>
+      <Forklift />
+      <group name="pallet" position={[1.55, 0.18, 0]}>
+        <PalletStack position={[0, 0, 0]} layers={2} />
+      </group>
+    </group>
+  );
+}
+
+function Forklift(props: { position?: [number, number, number]; "rotation-y"?: number }) {
   const m = getMaterials();
   return (
     <group {...props}>

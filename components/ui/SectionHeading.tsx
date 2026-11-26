@@ -5,7 +5,7 @@ export function SectionHeading({
   eyebrow,
   title,
   intro,
-  align = "left",
+  align = "center",
   className,
   as: Tag = "h2",
 }: {

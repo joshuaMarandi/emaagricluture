@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { Header } from "@/components/layout/Header";
@@ -9,16 +9,10 @@ import { SmoothScroll } from "@/components/layout/SmoothScroll";
 import { CartDrawer } from "@/components/shop/CartDrawer";
 import { organizationJsonLd } from "@/lib/seo";
 
-const fraunces = Fraunces({
+const googleSans = Google_Sans({
   subsets: ["latin"],
-  variable: "--font-fraunces",
-  display: "swap",
-  axes: ["SOFT", "opsz"],
-});
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-jakarta",
+  variable: "--font-google-sans",
+  adjustFontFallback: false, // no metric overrides published for Google Sans
   display: "swap",
 });
 
@@ -50,14 +44,14 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fbfaf4",
+  themeColor: "#fffcf3",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
+    <html lang="en" className={googleSans.variable}>
       <body className="min-h-dvh">
         <a
           href="#main"

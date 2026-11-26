@@ -42,7 +42,7 @@ function Contents({ art, accent }: { art: ProductArtKey; accent: string }) {
       return (
         <g>
           <path d="M0 -24 q16 6 18 26 q2 22 -18 22 q-20 0 -18 -22 q2 -20 18 -26z" fill="#4f7d27" />
-          <path d="M0 -14 q11 5 12 19 q1 15 -12 15 q-13 0 -12 -15 q1 -14 12 -19z" fill="#d8e6a9" />
+          <path d="M0 -14 q11 5 12 19 q1 15 -12 15 q-13 0 -12 -15 q1 -14 12 -19z" fill="#c6e99c" />
           <circle cx="0" cy="8" r="7" fill="#8a5a33" />
         </g>
       );
@@ -150,10 +150,10 @@ export function ProductArt({ art, name, className }: { art: ProductArtKey; name:
         <g transform="translate(0 -26)">
           <Contents art={art} accent={p.accent} />
         </g>
-        <text x="0" y="34" textAnchor="middle" fontFamily="Georgia, serif" fontSize="15" fontWeight="600" fill={ink}>
+        <text x="0" y="34" textAnchor="middle" fontFamily="Google Sans, sans-serif" fontSize="15" fontWeight="700" fill={ink}>
           {short.length > 20 ? short.slice(0, 19) + "…" : short}
         </text>
-        <text x="0" y="56" textAnchor="middle" fontFamily="sans-serif" fontSize="9" letterSpacing="2.5" fill={dark ? "#d8e6a9" : brand.leafDark}>
+        <text x="0" y="56" textAnchor="middle" fontFamily="sans-serif" fontSize="9" letterSpacing="2.5" fill={dark ? "#c6e99c" : brand.leafDark}>
           EMA AGRICULTURE
         </text>
       </g>

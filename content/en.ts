@@ -26,13 +26,13 @@ export const en = {
         key: "harvest",
         label: "Harvest",
         title: "We harvest at the right time.",
-        body: "Crops are picked at peak ripeness, so quality is locked in from the field.",
+        body: "Avocados are hand-picked at peak maturity and crated in the orchard, so quality is locked in from the tree.",
       },
       {
         key: "process",
         label: "Process",
         title: "We process with precision.",
-        body: "Clean, modern facilities sort, dry, grade and pack every product to export standard.",
+        body: "In our pack-house every fruit is washed, graded and packed to export standard — then loaded straight onto our trucks.",
       },
       {
         key: "export",

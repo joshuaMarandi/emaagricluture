@@ -2,7 +2,7 @@
 
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentType } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { PerformanceMonitor } from "@react-three/drei";
+import { PerformanceMonitor, useProgress } from "@react-three/drei";
 import * as THREE from "three";
 import { Atmosphere } from "./Atmosphere";
 import { CameraRig } from "./CameraRig";
@@ -10,6 +10,9 @@ import { Landscape } from "./scenes/Landscape";
 import { QUALITY, type QualitySettings } from "./quality";
 import { stagePos, storyState, useStoryUI } from "./story-store";
 import { Effects } from "./Effects";
+
+/** `?snap=1` (automated stills/screenshots): no adaptive quality changes. */
+const SNAP = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("snap");
 
 // Each scene is its own chunk, fetched only when the story needs it.
 const SCENES: Array<React.LazyExoticComponent<ComponentType<{ density?: number }>>> = [
@@ -24,7 +27,7 @@ const SCENES: Array<React.LazyExoticComponent<ComponentType<{ density?: number }
  * Mounts a scene once the camera is within reach, pre-compiles its shaders off
  * the critical path, and hides it whenever it is out of range.
  */
-function StageSlot({ index, density, mounted }: { index: number; density: number; mounted: boolean }) {
+function StageSlot({ index, density, mounted, children }: { index: number; density: number; mounted: boolean; children?: React.ReactNode }) {
   const group = useRef<THREE.Group>(null);
   const Scene = SCENES[index];
   useFrame(() => {
@@ -37,6 +40,7 @@ function StageSlot({ index, density, mounted }: { index: number; density: number
       <Suspense fallback={null}>
         <Scene density={density} />
         <Precompile target={group} />
+        {children}
       </Suspense>
     </group>
   );
@@ -58,7 +62,20 @@ function Precompile({ target }: { target: React.RefObject<THREE.Group | null> })
   return null;
 }
 
-/** Reports load progress and readiness once the first scene has rendered a few frames. */
+/** Maps real asset download progress (textures, sky) onto the branded loader bar. */
+function AssetProgress() {
+  useEffect(
+    () =>
+      // subscribe outside React render: the loading manager reports during render
+      useProgress.subscribe((s) => {
+        queueMicrotask(() => useStoryUI.getState().setLoadProgress(0.35 + (s.progress / 100) * 0.55));
+      }),
+    [],
+  );
+  return null;
+}
+
+/** Reports readiness once the first scene (with its textures) has rendered a few frames. */
 function ReadySignal({ onReady }: { onReady: () => void }) {
   const frames = useRef(0);
   const done = useRef(false);
@@ -66,7 +83,7 @@ function ReadySignal({ onReady }: { onReady: () => void }) {
   useFrame(() => {
     if (done.current) return;
     frames.current++;
-    setLoad(Math.min(0.7 + frames.current * 0.05, 0.98));
+    setLoad(Math.min(0.9 + frames.current * 0.015, 0.98));
     if (frames.current > 6) {
       done.current = true;
       setLoad(1);
@@ -132,34 +149,43 @@ export default function StoryCanvas({ active, onReady }: { active: boolean; onRe
         stencil: false,
         alpha: false,
       }}
-      onCreated={({ gl, scene }) => {
+      onCreated={({ gl, scene, camera }) => {
+        if (process.env.NODE_ENV !== "production") (window as unknown as { __ema?: unknown }).__ema = { scene, camera, gl };
         scene.environmentIntensity = 0.65;
         gl.toneMapping = THREE.ACESFilmicToneMapping;
         gl.toneMappingExposure = 0.92;
-        useStoryUI.getState().setLoadProgress(0.7);
+        useStoryUI.getState().setLoadProgress(0.4);
       }}
       aria-hidden
     >
+      {!SNAP && (
       <PerformanceMonitor
         bounds={() => [42, 58]}
         flipflops={3}
         onDecline={() => setDpr((d) => Math.max(0.85, +(d - 0.25).toFixed(2)))}
         onFallback={() => tier === "high" && setTier("medium")}
       />
+      )}
       <PointerParallax />
-      <Atmosphere quality={quality} />
-      <Landscape density={quality.density} />
-      {SCENES.map((_, i) => (
-        <StageSlot key={i} index={i} density={quality.density} mounted={i <= mountedUpTo} />
-      ))}
+      <AssetProgress />
       <CameraRig />
+      <Suspense fallback={null}>
+        <Atmosphere quality={quality} />
+        <Landscape density={quality.density} />
+        {SCENES.map((_, i) => (
+          <StageSlot key={i} index={i} density={quality.density} mounted={i <= mountedUpTo}>
+            {i === 0 && (
+              <ReadySignal
+                onReady={() => {
+                  setReady(true);
+                  onReady();
+                }}
+              />
+            )}
+          </StageSlot>
+        ))}
+      </Suspense>
       {quality.postprocessing && <Effects dof={quality.depthOfField} />}
-      <ReadySignal
-        onReady={() => {
-          setReady(true);
-          onReady();
-        }}
-      />
     </Canvas>
   );
 }

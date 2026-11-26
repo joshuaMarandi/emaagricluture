@@ -50,13 +50,13 @@ export default function CommunityPage() {
       </section>
 
       <section id="sign-up" className="section-y scroll-mt-24 bg-mist/60">
-        <div className="container-ema grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+        <div className="container-ema grid gap-10">
           <SectionHeading
             eyebrow="Join a programme"
             title="Sign up or ask a question"
             intro="Tell us a little about yourself and the programme you're interested in. We'll call you to talk through the next intake."
           />
-          <Reveal className="card-soft p-6 sm:p-8">
+          <Reveal className="card-soft mx-auto w-full max-w-3xl p-6 sm:p-8">
             <LeadForm
               kind="education"
               submitLabel="Sign up"

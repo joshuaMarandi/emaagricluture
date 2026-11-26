@@ -16,6 +16,19 @@ export function db(): DataDriver {
   return localDriver;
 }
 
+/**
+ * For public pages: run a read and fall back instead of crashing the page if
+ * the database is unreachable or misconfigured (the error is logged).
+ */
+export async function safeRead<T>(label: string, fn: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await fn();
+  } catch (e) {
+    console.error(`[data] ${label} failed:`, (e as Error).message);
+    return fallback;
+  }
+}
+
 export async function getContentOverrides() {
   return db().getContent();
 }

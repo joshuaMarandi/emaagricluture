@@ -2,15 +2,15 @@ import { HeroStory } from "@/components/sections/HeroStory";
 import { FeaturedProducts, FinalCta, HowItWorks, PartnersStrip, Pillars, Testimonials } from "@/components/sections/HomeSections";
 import { Stats } from "@/components/sections/Stats";
 import { getSiteContent } from "@/lib/content";
-import { db } from "@/lib/data";
+import { db, safeRead } from "@/lib/data";
 
 export const revalidate = 300;
 
 export default async function Home() {
   const [content, products, partners] = await Promise.all([
     getSiteContent(),
-    db().listProducts({ sort: "featured" }),
-    db().listPartners(),
+    safeRead("featured products", () => db().listProducts({ sort: "featured" }), []),
+    safeRead("partners", () => db().listPartners(), []),
   ]);
   const featured = products.filter((p) => p.featured);
 
@@ -21,7 +21,7 @@ export default async function Home() {
       <div
         id="after-story"
         tabIndex={-1}
-        className="relative z-10 -mt-[100svh] rounded-t-[2.5rem] bg-cream pt-16 shadow-[0_-30px_60px_-30px_rgba(36,56,18,0.25)] outline-none sm:pt-24"
+        className="relative z-10 -mt-[100svh] rounded-t-[2.5rem] bg-cream pt-16 shadow-[0_-30px_60px_-30px_rgba(23,63,13,0.25)] outline-none sm:pt-24"
       >
         <Stats stats={content.stats} />
         <Pillars pillars={content.pillars} />

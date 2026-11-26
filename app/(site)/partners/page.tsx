@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { LeadForm } from "@/components/forms/LeadForm";
 import { PartnerLogo } from "@/components/sections/HomeSections";
 import { PARTNER_TYPES } from "@/lib/validation";
-import { db } from "@/lib/data";
+import { db, safeRead } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "Partners",
@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 export const revalidate = 300;
 
 export default async function PartnersPage() {
-  const partners = await db().listPartners();
+  const partners = await safeRead("partners", () => db().listPartners(), []);
   return (
     <>
       <PageHero
@@ -45,19 +45,19 @@ export default async function PartnersPage() {
       </section>
 
       <section id="become-a-partner" className="section-y scroll-mt-24 bg-mist/60">
-        <div className="container-ema grid gap-12 lg:grid-cols-[1fr_1.3fr]">
+        <div className="container-ema grid gap-10">
           <div>
             <SectionHeading
               eyebrow="Become a partner"
               title="Let's grow something together"
               intro="Whether you farm, buy, move, fund or innovate — tell us what you have in mind."
             />
-            <Reveal className="mt-8 flex items-center gap-4 rounded-2xl border border-leaf-200 bg-white p-5">
+            <Reveal className="mx-auto mt-8 flex max-w-xl items-center gap-4 rounded-2xl border border-leaf-200 bg-white p-5 text-left">
               <Handshake className="size-10 shrink-0 text-leaf-600" aria-hidden />
               <p className="text-sm text-muted">We reply to every partnership enquiry within two business days.</p>
             </Reveal>
           </div>
-          <Reveal className="card-soft p-6 sm:p-8">
+          <Reveal className="card-soft mx-auto w-full max-w-3xl p-6 sm:p-8">
             <LeadForm
               kind="partner"
               submitLabel="Send partnership enquiry"
