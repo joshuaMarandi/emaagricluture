@@ -18,6 +18,8 @@ export type InitiateParams = {
   currency: "TZS";
   method: PaymentMethod;
   customer: { name: string; phone: string; email: string | null };
+  /** delivery details, reused as billing info by card processors that require it */
+  billing?: { region?: string; address?: string; postcode?: string };
   description: string;
   /** where the customer returns after a hosted (card) checkout */
   returnUrl: string;

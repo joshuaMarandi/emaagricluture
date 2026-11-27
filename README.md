@@ -100,8 +100,26 @@ lib/payments/
   index.ts                  ← registry; PAYMENT_PROVIDER picks one
   providers/mock.ts         ← local simulator (signed webhooks)
   providers/selcom.ts       ← Selcom Checkout API (HMAC-signed requests + webhook verification)
-  providers/generic-hosted.ts ← configurable adapter used for Snippe and Payme Africa
+  providers/payme.ts        ← Payme Africa (USSD push collection, hosted card checkout, signed callbacks, /query)
+  providers/generic-hosted.ts ← configurable adapter used for Snippe
 ```
+
+**Payme Africa (recommended, implemented against https://paymeafrica.com/docs)**
+
+```
+PAYMENT_PROVIDER=payme
+PAYME_APP_ID=...            # X-App-ID
+PAYME_APP_SECRET=...        # HMAC key for X-Signature (never sent)
+PAYME_WEBHOOK_SECRET=...    # optional; verifies X-Middleware-Signature on callbacks (defaults to the app secret)
+PAYME_SANDBOX=true          # X-Sandbox: 1 — simulated money. Set to false for live payments.
+```
+
+- Mobile money → `POST /transact` `action: "collection"` (USSD push; Payme detects the network from the number).
+- Card → `POST /transact` `action: "checkout"` → customer is redirected to `payment_gateway_url`.
+- Callback URL is sent with every request (`/api/payments/webhook/payme`), so nothing has to be
+  registered in the Payme portal. Signature = base64 HMAC-SHA256(raw body + X-Timestamp).
+- References are `<order number>-<6 hex>` so they stay globally unique across environments.
+- Late callbacks: the order page polls, and the server calls `POST /query` (at most every 30 s per payment).
 
 **Flow:** `POST /api/checkout` → validate + re-price + create order (`pending`) →
 `provider.initiate()` → mobile money: USSD push + "approve on your phone" dialog that polls
@@ -121,7 +139,7 @@ enforced in `lib/orders.ts` (`NEXT_STATUSES`).
 3. Run a sandbox payment for each method (M-Pesa, Mixx by Yas, Airtel Money, Halopesa, card).
 4. **Selcom:** field names follow Selcom's public Checkout API; confirm them against the docs
    provided with your merchant account.
-   **Snippe / Payme Africa:** their request/response/webhook field names *must* be confirmed with
+   **Snippe:** its request/response/webhook field names *must* be confirmed with
    their docs — the adapter's endpoint path and signature header are env-configurable, and the
    three small `mapRequest` / `mapResponse` / `mapWebhook` sections in `generic-hosted.ts` are the
    only places to adjust.

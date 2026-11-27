@@ -3,6 +3,7 @@ import type { PaymentProvider } from "./types";
 import { mockProvider } from "./providers/mock";
 import { selcomProvider } from "./providers/selcom";
 import { createGenericHostedProvider } from "./providers/generic-hosted";
+import { paymeProvider } from "./providers/payme";
 
 /**
  * Payment provider registry. Choose the active gateway with PAYMENT_PROVIDER
@@ -18,12 +19,7 @@ const providers: Record<string, PaymentProvider> = {
     envPrefix: "SNIPPE",
     defaults: { createPath: "/v1/payments", signatureHeader: "x-snippe-signature" },
   }),
-  payme: createGenericHostedProvider({
-    id: "payme",
-    displayName: "Payme Africa",
-    envPrefix: "PAYME",
-    defaults: { createPath: "/v1/payments", signatureHeader: "x-payme-signature" },
-  }),
+  payme: paymeProvider,
 };
 
 export function getActiveProvider(): PaymentProvider {

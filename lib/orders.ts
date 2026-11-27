@@ -112,6 +112,7 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
       currency: "TZS",
       method: input.payment.method,
       customer: { name: input.customer.name, phone: payPhone, email: input.customer.email },
+      billing: { region: input.delivery.region, address: input.delivery.address },
       description: `EMA Agriculture order ${number}`,
       returnUrl: `${site.url}/checkout/success?order=${number}&t=${trackingToken}`,
       cancelUrl: `${site.url}/checkout?cancelled=${number}`,
