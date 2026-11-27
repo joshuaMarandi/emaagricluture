@@ -10,7 +10,6 @@ import { mulberry32, STAGE_X } from "../utils";
 import { stageWeight, storyState } from "../story-store";
 import { getMaterials } from "../models/materials";
 import { useFoliageTexture, useSurface } from "../assets";
-import { GrassTufts, type Tuft } from "../Grass";
 
 const HALF = 20; // field half-length along X
 const ROWS = 30;
@@ -117,18 +116,6 @@ export default function FarmScene({ density = 1 }: { density?: number }) {
 
   const getDistance = () => distance.current;
 
-  // grassy headland along the back of the field + a few weeds between the rows
-  const grass = useMemo<Tuft[]>(() => {
-    const rnd = mulberry32(17);
-    const list: Tuft[] = [];
-    const back = -fieldD / 2;
-    for (let i = 0; i < 900 * density; i++)
-      list.push({ x: (rnd() * 2 - 1) * HALF, z: back - 0.2 - Math.pow(rnd(), 0.7) * 6, s: 0.7 + rnd() * 0.7, dry: rnd() < 0.5 });
-    for (let i = 0; i < 140 * density; i++)
-      list.push({ x: (rnd() * 2 - 1) * HALF, z: (rnd() - 0.5) * (fieldD - 2), s: 0.3 + rnd() * 0.3, dry: rnd() < 0.3 });
-    return list;
-  }, [density, fieldD]);
-
   const dust: EmitterConfig = useMemo(
     () => ({
       count: Math.round(130 * density),
@@ -155,7 +142,6 @@ export default function FarmScene({ density = 1 }: { density?: number }) {
         <planeGeometry args={[fieldW, fieldD]} />
       </mesh>
       <instancedMesh ref={cropRef} args={[crop.geo, crop.mat, cropCount]} frustumCulled={false} />
-      <GrassTufts items={grass} treadmill={HALF} getOffset={getDistance} />
 
       <Tractor getDistance={getDistance} position={[0, 0.02, 0.35]} />
       <Emitter config={dust} position={[-2.9, 0.25, 0.35]} />

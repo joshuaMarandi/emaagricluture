@@ -9,7 +9,6 @@ import { mulberry32, STAGE_X } from "../utils";
 import { useSurface } from "../assets";
 import { Truck } from "../models/Truck";
 import { getHazardTexture, makeSignTexture } from "../models/shapes";
-import { GrassTufts, type Tuft } from "../Grass";
 import { stageWeight } from "../story-store";
 import { brand } from "@/lib/brand";
 
@@ -55,21 +54,6 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
   }, []);
   // far door (z −6.6) is dock 2, the one nearest the camera is dock 1
   const signs = useMemo(() => [makeSignTexture("DOCK 2"), makeSignTexture("DOCK 1")], []);
-
-  // grass around the building and yard (not on floors, asphalt or the approach)
-  const grass = useMemo<Tuft[]>(() => {
-    const rnd = mulberry32(88);
-    const list: Tuft[] = [];
-    let guard = 0;
-    while (list.length < 1800 * density && guard++ < 20000) {
-      const x = -34 + rnd() * 68;
-      const z = -16 + rnd() * 30;
-      if (x > -15.5 && x < 15.5 && z > -11.5 && z < 7.5) continue; // building
-      if (x > 13 && z > -18 && z < 14) continue; // dock, yard
-      list.push({ x, z, s: 0.6 + rnd() * 0.7, dry: rnd() < 0.55 });
-    }
-    return list;
-  }, [density]);
 
   const beltTex = useMemo(() => {
     const c = document.createElement("canvas");
@@ -339,7 +323,6 @@ export default function ProcessingScene({ density = 1 }: { density?: number }) {
           ))}
         </group>
       ))}
-      <GrassTufts items={grass} treadmill={1e4} sway={0.25} />
     </group>
   );
 }
