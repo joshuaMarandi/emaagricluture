@@ -1,13 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
+import { Price, useCurrency, useI18n, useMoney } from "@/components/i18n/I18nProvider";
+import { rich } from "@/components/i18n/T";
+import { fmt } from "@/lib/i18n/config";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CreditCard, ExternalLink, Loader2, Lock, Smartphone } from "lucide-react";
 import { cartSubtotal, useCart } from "@/lib/cart-store";
 import { deliveryFee, TZ_REGIONS } from "@/lib/delivery";
-import { cn, formatTZS } from "@/lib/format";
+import { cn } from "@/lib/format";
 import type { PaymentMethod } from "@/lib/data/types";
 import { useHydrated } from "@/lib/use-hydrated";
 
@@ -26,10 +29,14 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   const params = useSearchParams();
   const items = useCart((s) => s.items);
   const mounted = useHydrated();
+  const { t: d, lang, href } = useI18n();
+  const t = d.checkout;
+  const money = useMoney();
+  const currency = useCurrency();
   const [region, setRegion] = useState<string>("Dar es Salaam");
   const [method, setMethod] = useState<PaymentMethod>("mpesa");
   const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(params.get("cancelled") ? "Payment was cancelled. You can try again." : null);
+  const [error, setError] = useState<string | null>(params.get("cancelled") ? t.cancelled : null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [itemErrors, setItemErrors] = useState<Record<string, string>>({});
   const [waiting, setWaiting] = useState<Waiting | null>(null);
@@ -50,7 +57,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
         const json = await res.json();
         if (json.status === "paid" || json.status === "processing") {
           stop = true;
-          router.push(`/checkout/success?order=${waiting.number}&t=${waiting.token}`);
+          router.push(href(`/checkout/success?order=${waiting.number}&t=${waiting.token}`));
           return;
         }
         if (json.status === "failed" || json.status === "cancelled") setPayStatus("failed");
@@ -64,7 +71,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
       stop = true;
       window.clearTimeout(id);
     };
-  }, [waiting, router]);
+  }, [waiting, router, href]);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -84,8 +91,10 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
       const res = await fetch("/api/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       const json = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Something went wrong.");
-        setFieldErrors(json.fields ?? {});
+        // server messages are English; other languages get translated generic text
+        const en = lang === "en";
+        setError(en ? (json.error ?? d.common.genericError) : d.common.genericError);
+        setFieldErrors(en ? (json.fields ?? {}) : Object.fromEntries(Object.keys(json.fields ?? {}).map((k) => [k, d.common.fieldError])));
         setItemErrors(json.items ?? {});
         setSubmitting(false);
         requestAnimationFrame(() => errorRef.current?.focus());
@@ -99,7 +108,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
       setWaiting({ number: json.number, token: json.token, instructions: json.instructions, simulatorUrl: json.simulatorUrl });
       setSubmitting(false);
     } catch {
-      setError("Network error — please check your connection and try again.");
+      setError(d.common.networkError);
       setSubmitting(false);
     }
   }
@@ -109,9 +118,9 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   if (!items.length && !waiting) {
     return (
       <div className="card-soft mt-10 p-12 text-center">
-        <p className="text-lg text-muted">Your cart is empty.</p>
+        <p className="text-lg text-muted">{d.common.cartEmpty}</p>
         <Link href="/shop" className="btn btn-primary mt-6">
-          Browse products
+          {d.common.browseProducts}
         </Link>
       </div>
     );
@@ -142,18 +151,18 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
                     </span>
                   </div>
                   <h2 id="pay-title" className="display mt-6 text-3xl">
-                    Approve on your phone
+                    {t.approveTitle}
                   </h2>
-                  <p className="mt-3 text-muted">{waiting.instructions ?? "Enter your PIN in the prompt to complete payment."}</p>
+                  <p className="mt-3 text-muted">{lang === "en" ? (waiting.instructions ?? t.approveBody) : t.approveBody}</p>
                   <p className="mt-4 text-sm">
-                    Order <span className="font-semibold">{waiting.number}</span> · {formatTZS(total)}
+                    {t.order} <span className="font-semibold">{waiting.number}</span> · {money(total, "TZS")}
                   </p>
                   <p className="mt-6 inline-flex items-center gap-2 text-sm text-muted" aria-live="polite">
-                    <Loader2 className="size-4 animate-spin" aria-hidden /> Waiting for confirmation…
+                    <Loader2 className="size-4 animate-spin" aria-hidden /> {t.waiting}
                   </p>
                   {waiting.simulatorUrl && (
                     <a href={waiting.simulatorUrl} target="_blank" rel="noopener" className="btn btn-gold mt-6 w-full">
-                      Open payment simulator (test mode) <ExternalLink className="size-4" aria-hidden />
+                      {t.simulator} <ExternalLink className="size-4" aria-hidden />
                     </a>
                   )}
                 </>
@@ -161,16 +170,16 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
                 <>
                   <AlertCircle className="mx-auto size-14 text-red-600" aria-hidden />
                   <h2 id="pay-title" className="display mt-4 text-3xl">
-                    Payment not completed
+                    {t.failedTitle}
                   </h2>
-                  <p className="mt-3 text-muted">The payment was declined or timed out. Your cart is still saved.</p>
+                  <p className="mt-3 text-muted">{t.failedBody}</p>
                   <button type="button" className="btn btn-primary mt-6 w-full" onClick={() => setWaiting(null)}>
-                    Try again
+                    {d.common.tryAgain}
                   </button>
                 </>
               )}
               <button type="button" onClick={() => setWaiting(null)} className="mt-3 text-sm text-muted underline">
-                Close
+                {d.common.close}
               </button>
             </motion.div>
           </motion.div>
@@ -194,20 +203,20 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
           )}
 
           <fieldset className="card-soft p-6 sm:p-8">
-            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">1. Your details</legend>
+            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">{t.details}</legend>
             <div className="clear-both grid gap-5 sm:grid-cols-2">
-              <Input name="name" label="Full name" autoComplete="name" required error={fe("customer.name")} />
-              <Input name="phone" label="Phone" type="tel" autoComplete="tel" required placeholder="0754 123 456" error={fe("customer.phone")} />
-              <Input name="email" label="Email (for your receipt)" type="email" autoComplete="email" error={fe("customer.email")} className="sm:col-span-2" />
+              <Input name="name" label={t.fullName} autoComplete="name" required error={fe("customer.name")} />
+              <Input name="phone" label={d.common.phone} type="tel" autoComplete="tel" required placeholder="0754 123 456" error={fe("customer.phone")} />
+              <Input name="email" label={t.emailReceipt} type="email" autoComplete="email" error={fe("customer.email")} className="sm:col-span-2" />
             </div>
           </fieldset>
 
           <fieldset className="card-soft p-6 sm:p-8">
-            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">2. Delivery</legend>
+            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">{t.delivery}</legend>
             <div className="clear-both grid gap-5 sm:grid-cols-2">
               <div>
                 <label htmlFor="region" className="label">
-                  Region <span className="text-gold">*</span>
+                  {t.region} <span className="text-gold">*</span>
                 </label>
                 <select id="region" name="region" className="field" value={region} onChange={(e) => setRegion(e.target.value)} required>
                   {TZ_REGIONS.map((r) => (
@@ -215,18 +224,18 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
                   ))}
                 </select>
               </div>
-              <Input name="address" label="Street, area / landmark" autoComplete="street-address" required error={fe("delivery.address")} />
+              <Input name="address" label={t.address} autoComplete="street-address" required error={fe("delivery.address")} />
               <div className="sm:col-span-2">
                 <label htmlFor="notes" className="label">
-                  Delivery notes (optional)
+                  {t.notes}
                 </label>
-                <textarea id="notes" name="notes" rows={2} className="field" placeholder="e.g. call on arrival" />
+                <textarea id="notes" name="notes" rows={2} className="field" placeholder={t.notesPlaceholder} />
               </div>
             </div>
           </fieldset>
 
           <fieldset className="card-soft p-6 sm:p-8">
-            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">3. Payment</legend>
+            <legend className="float-left mb-6 font-display text-2xl text-forest-deep">{t.payment}</legend>
             <div className="clear-both grid grid-cols-2 gap-3 sm:grid-cols-3">
               {METHODS.map((m) => (
                 <label
@@ -241,7 +250,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
                     {m.id === "card" ? <CreditCard className="size-5" /> : m.short}
                   </span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-forest-deep">{m.label}</span>
+                    <span className="block truncate text-sm font-semibold text-forest-deep">{m.id === "card" ? t.card : m.label}</span>
                     <span className="block truncate text-xs text-muted">{m.hint}</span>
                   </span>
                 </label>
@@ -251,58 +260,63 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
               <div className="mt-5">
                 <Input
                   name="payPhone"
-                  label="Mobile money number"
+                  label={t.momoNumber}
                   type="tel"
-                  placeholder="Same as phone above if left empty"
+                  placeholder={t.momoPlaceholder}
                   error={fe("payment.phone")}
-                  hint="You'll get a prompt on this phone to enter your PIN."
+                  hint={t.momoHint}
                 />
               </div>
             ) : (
-              <p className="mt-5 text-sm text-muted">You&apos;ll be taken to our payment partner&apos;s secure page to enter your card details.</p>
+              <p className="mt-5 text-sm text-muted">{t.cardNote}</p>
             )}
             {mockMode && (
               <p className="mt-4 rounded-xl bg-gold-soft px-4 py-2 text-sm text-forest-deep">
-                <strong>Test mode:</strong> payments are simulated — no money will be charged.
+                <strong>{t.testMode}</strong> {t.testModeBody}
               </p>
             )}
           </fieldset>
-          <div aria-hidden className="absolute -left-[9999px]">
+          <div aria-hidden className="absolute -left-[9999px]" dir="ltr">
             <input type="text" name="website" tabIndex={-1} autoComplete="off" />
           </div>
         </div>
 
         <aside className="glass h-fit rounded-[2rem] p-6 sm:p-8 lg:sticky lg:top-28">
-          <h2 className="font-display text-2xl text-forest-deep">Order summary</h2>
+          <h2 className="font-display text-2xl text-forest-deep">{t.summary}</h2>
           <ul className="mt-5 divide-y divide-line">
             {items.map((i) => (
               <li key={i.variantId} className={cn("flex justify-between gap-3 py-3 text-sm", itemErrors[i.variantId] && "text-red-700")}>
                 <span>
                   <span className="font-semibold">{i.quantity} ×</span> {i.name} <span className="text-muted">({i.variantLabel})</span>
                 </span>
-                <span className="shrink-0 font-medium">{formatTZS(i.unitPrice * i.quantity)}</span>
+                <Price tzs={i.unitPrice * i.quantity} className="shrink-0 font-medium" />
               </li>
             ))}
           </ul>
           <dl className="mt-4 space-y-2 border-t border-line pt-4">
             <div className="flex justify-between">
-              <dt className="text-muted">Subtotal</dt>
-              <dd>{formatTZS(subtotal)}</dd>
+              <dt className="text-muted">{d.common.subtotal}</dt>
+              <dd>
+                <Price tzs={subtotal} />
+              </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted">Delivery to {region}</dt>
-              <dd>{fee === 0 ? "Free" : formatTZS(fee)}</dd>
+              <dt className="text-muted">{fmt(t.deliveryTo, { region })}</dt>
+              <dd>{fee === 0 ? d.common.free : <Price tzs={fee} />}</dd>
             </div>
             <div className="flex justify-between border-t border-line pt-3 text-lg font-semibold text-forest-deep">
-              <dt>Total</dt>
-              <dd>{formatTZS(total)}</dd>
+              <dt>{d.common.total}</dt>
+              <dd>
+                <Price tzs={total} />
+              </dd>
             </div>
           </dl>
           <button type="submit" disabled={submitting} className="btn btn-primary mt-6 h-14 w-full text-base disabled:opacity-60">
             {submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Lock className="size-4" aria-hidden />}
-            {submitting ? "Starting payment…" : `Pay ${formatTZS(total)}`}
+            {submitting ? t.starting : fmt(t.pay, { amount: money(total, "TZS") })}
           </button>
-          <p className="mt-3 text-center text-xs text-muted">Prices are confirmed on our server before payment.</p>
+          {currency !== "TZS" && <p className="mt-3 text-center text-sm text-forest-deep">{rich(t.chargedIn, { amount: <strong>{money(total, "TZS")}</strong> })}</p>}
+          <p className="mt-3 text-center text-xs text-muted">{t.confirmed}</p>
         </aside>
       </form>
     </>

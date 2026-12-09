@@ -95,13 +95,13 @@ function Contents({ art, accent }: { art: ProductArtKey; accent: string }) {
   }
 }
 
-export function ProductArt({ art, name, className }: { art: ProductArtKey; name: string; className?: string }) {
+export function ProductArt({ art, name, label, className }: { art: ProductArtKey; name: string; label?: string; className?: string }) {
   const p = PALETTE[art] ?? PALETTE.generic;
   const dark = p.pack === "#3a2b22" || p.pack === "#2f2620";
   const ink = dark ? "#fbfaf4" : brand.forestDeep;
   const short = name.length > 22 ? name.split(/[—-]/)[0].trim() : name;
   return (
-    <svg viewBox="0 0 400 400" className={className} role="img" aria-label={`${name} packaging`}>
+    <svg viewBox="0 0 400 400" className={className} role="img" aria-label={label ?? name}>
       <defs>
         <radialGradient id={`bg-${art}`} cx="50%" cy="38%" r="70%">
           <stop offset="0" stopColor="#ffffff" />

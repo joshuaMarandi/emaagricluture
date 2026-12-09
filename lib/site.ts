@@ -31,10 +31,10 @@ export const site = {
 } as const;
 
 export const nav = [
-  { href: "/about", label: "About" },
-  { href: "/services", label: "Services" },
-  { href: "/community", label: "Community" },
-  { href: "/partners", label: "Partners" },
-  { href: "/shop", label: "Shop" },
-  { href: "/contact", label: "Contact" },
+  { href: "/about", key: "about" },
+  { href: "/services", key: "services" },
+  { href: "/community", key: "community" },
+  { href: "/partners", key: "partners" },
+  { href: "/shop", key: "shop" },
+  { href: "/contact", key: "contact" },
 ] as const;

@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Check, Minus, Plus, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart-store";
 import type { ProductWithDetails } from "@/lib/data/types";
-import { cn, formatTZS } from "@/lib/format";
+import { cn } from "@/lib/format";
+import { fmt } from "@/lib/i18n/config";
+import { Price, useI18n } from "@/components/i18n/I18nProvider";
 
 export function AddToCart({ product }: { product: ProductWithDetails }) {
   const firstAvailable = product.variants.find((v) => v.stock > 0) ?? product.variants[0];
@@ -12,6 +14,8 @@ export function AddToCart({ product }: { product: ProductWithDetails }) {
   const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const add = useCart((s) => s.add);
+  const { t: d } = useI18n();
+  const t = d.product;
   const variant = product.variants.find((v) => v.id === variantId);
   if (!variant) return null;
   const soldOut = variant.stock <= 0;
@@ -19,7 +23,7 @@ export function AddToCart({ product }: { product: ProductWithDetails }) {
   return (
     <div>
       <fieldset>
-        <legend className="label">Size</legend>
+        <legend className="label">{t.size}</legend>
         <div className="flex flex-wrap gap-2">
           {product.variants.map((v) => (
             <label
@@ -42,21 +46,23 @@ export function AddToCart({ product }: { product: ProductWithDetails }) {
                 className="sr-only"
               />
               <span className="font-semibold">{v.label}</span>
-              <span className={cn("ml-2", v.id === variantId ? "text-white/80" : "text-muted")}>{formatTZS(v.price)}</span>
-              {v.stock <= 0 && <span className="ml-2 text-xs">(sold out)</span>}
+              <Price tzs={v.price} className={cn("ms-2", v.id === variantId ? "text-white/80" : "text-muted")} />
+              {v.stock <= 0 && <span className="ms-2 text-xs">{t.soldOutShort}</span>}
             </label>
           ))}
         </div>
       </fieldset>
 
-      <p className="mt-6 font-display text-4xl text-forest-deep">{formatTZS(variant.price * qty)}</p>
+      <p className="mt-6 font-display text-4xl text-forest-deep">
+        <Price tzs={variant.price * qty} />
+      </p>
       <p className={cn("mt-1 text-sm", soldOut ? "text-red-700" : variant.stock <= 10 ? "text-soil" : "text-leaf-700")} aria-live="polite">
-        {soldOut ? "Out of stock" : variant.stock <= 10 ? `Only ${variant.stock} left` : "In stock — ships from Morogoro"}
+        {soldOut ? t.outOfStock : variant.stock <= 10 ? fmt(t.onlyLeft, { count: variant.stock }) : t.inStock}
       </p>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <div className="flex h-12 items-center rounded-full border border-line bg-white" role="group" aria-label="Quantity">
-          <button type="button" className="grid size-12 place-items-center disabled:opacity-30" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="Decrease quantity">
+        <div className="flex h-12 items-center rounded-full border border-line bg-white" role="group" aria-label={t.quantity}>
+          <button type="button" className="grid size-12 place-items-center disabled:opacity-30" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label={t.decrease}>
             <Minus className="size-4" aria-hidden />
           </button>
           <span className="w-8 text-center font-semibold tabular-nums" aria-live="polite">
@@ -67,7 +73,7 @@ export function AddToCart({ product }: { product: ProductWithDetails }) {
             className="grid size-12 place-items-center disabled:opacity-30"
             onClick={() => setQty((q) => Math.min(variant.stock, q + 1))}
             disabled={qty >= variant.stock}
-            aria-label="Increase quantity"
+            aria-label={t.increase}
           >
             <Plus className="size-4" aria-hidden />
           </button>
@@ -95,7 +101,7 @@ export function AddToCart({ product }: { product: ProductWithDetails }) {
           className="btn btn-primary h-12 flex-1 disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none sm:px-8"
         >
           {added ? <Check className="size-4" aria-hidden /> : <ShoppingBag className="size-4" aria-hidden />}
-          {soldOut ? "Out of stock" : added ? "Added to cart" : "Add to cart"}
+          {soldOut ? t.outOfStock : added ? t.added : t.add}
         </button>
       </div>
     </div>

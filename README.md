@@ -197,6 +197,19 @@ Typography: **Google Sans** (variable 400–700) for headings and body.
 Utilities: `.glass`, `.shine`, `.card-soft`, `.btn-*`, `.field`, `.display`, `.eyebrow`.
 Section and page headings are centred (`SectionHeading` defaults to `align="center"`).
 
+## 7a. Languages & currencies
+
+- **Languages:** English (`/`), Kiswahili (`/sw`), Français (`/fr`), العربية (`/ar`, right-to-left), Suomi (`/fi`), Deutsch (`/de`).
+  All copy lives in `content/{en,sw,fr,ar,fi,de}.ts`; TypeScript refuses to build if a translation is missing a key.
+  Public pages sit under `app/[lang]/`; `proxy.ts` serves English at `/` (internal rewrite to `/en`), redirects `/en/...`
+  to the clean URL, and sends first-time visitors to their browser language (a `NEXT_LOCALE` cookie remembers a manual choice).
+  Use `@/components/i18n/Link` instead of `next/link` in public UI so links keep the visitor's language.
+- **Not translated:** product names/descriptions/categories (database), admin-edited home copy (applies to English only),
+  and the back office (`/admin`, English).
+- **Currencies:** TZS, USD, EUR, GBP, AUD, INR. Prices are stored and **charged in TZS**; other currencies are display-only,
+  converted with daily rates from open.er-api.com (cached 12 h, built-in fallback in `lib/currency.ts`). Render prices with
+  `<Price tzs={n} />`. Checkout shows the TZS amount that will be charged when another currency is selected.
+
 ## 8. Project structure
 
 ```

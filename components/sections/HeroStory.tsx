@@ -1,7 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import { gsap } from "gsap";
@@ -33,6 +34,7 @@ export function HeroStory({ hero, story }: Props) {
   const tierKnown = useStoryUI((s) => s.tierKnown);
   const [loadCanvas, setLoadCanvas] = useState(false);
   const [inView, setInView] = useState(true);
+  const { t, lang } = useI18n();
 
   // 1. pick a quality tier on the client
   useEffect(() => {
@@ -108,7 +110,7 @@ export function HeroStory({ hero, story }: Props) {
   return (
     <section
       ref={section}
-      aria-label="Our story: farm, harvest, process, export, partner"
+      aria-label={t.hero.storyLabel}
       className="relative"
       style={{ height: `${(STAGE_COUNT + 1) * STAGE_VH}svh` }}
     >
@@ -132,9 +134,9 @@ export function HeroStory({ hero, story }: Props) {
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-cream via-cream/85 to-transparent md:hidden" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-cream/70 to-transparent" />
 
-        {/* stage copy */}
-        <div className="container-ema relative flex h-full items-end pb-24 md:items-center md:pb-0">
-          <div className="relative w-full max-w-xl">
+        {/* stage copy — kept on the left (where the 3D framing leaves room) in every language */}
+        <div dir="ltr" className="container-ema relative flex h-full items-end pb-24 md:items-center md:pb-0">
+          <div dir={lang === "ar" ? "rtl" : "ltr"} className={cn("relative w-full", lang === "ar" ? "max-w-xl md:max-w-md lg:max-w-[30rem]" : "max-w-xl")}>
             <HeroPanel hero={hero} progress={progress} onExplore={() => scrollToStage(1)} />
             {story.slice(1).map((s, idx) => (
               <StagePanel key={s.key} index={idx + 1} progress={progress} item={s} />
@@ -144,7 +146,7 @@ export function HeroStory({ hero, story }: Props) {
 
         {/* stepper */}
         <nav
-          aria-label="Story stages"
+          aria-label={t.hero.stagesLabel}
           className="absolute left-1/2 top-[5.5rem] z-10 -translate-x-1/2 md:left-auto md:right-6 md:top-1/2 md:-translate-y-1/2 md:translate-x-0 lg:right-10"
         >
           <ol className="glass flex items-center gap-1 rounded-full p-1.5 md:flex-col md:gap-2 md:p-2">
@@ -174,11 +176,11 @@ export function HeroStory({ hero, story }: Props) {
         {/* bottom bar: loader / scroll hint / skip */}
         <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-between gap-3 px-4 sm:px-8">
           <button type="button" onClick={skip} className="btn btn-ghost !min-h-10 !px-4 text-xs">
-            <ChevronsDown className="size-4" aria-hidden /> Skip 3D story
+            <ChevronsDown className="size-4" aria-hidden /> {t.hero.skip}
           </button>
           {!fallback && !ready && loadCanvas && (
             <div className="glass flex items-center gap-3 rounded-full px-4 py-2 text-xs font-medium text-forest-deep" role="status" aria-live="polite">
-              <span>Preparing the farm…</span>
+              <span>{t.hero.preparing}</span>
               <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-leaf-100">
                 <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-leaf to-gold transition-all duration-500" style={{ width: `${Math.round(loadProgress * 100)}%` }} />
               </span>
@@ -191,7 +193,7 @@ export function HeroStory({ hero, story }: Props) {
               animate={{ opacity: 1, y: 0 }}
               className="hidden items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-forest-deep/70 sm:flex"
             >
-              Scroll <ArrowDown className="size-4 animate-bounce" aria-hidden />
+              {t.hero.scroll} <ArrowDown className="size-4 animate-bounce" aria-hidden />
             </motion.div>
           )}
           <span className="w-24 max-sm:hidden" />
@@ -267,7 +269,7 @@ function StagePanel({
  * wide screens, portrait still for phones — framed exactly like the live 3D.
  */
 function StageStill({ index, priority = false }: { index: number; priority?: boolean }) {
-  const alt = ["EMA tractor cultivating a field", "Avocado harvest in the orchard", "EMA pack-house and delivery trucks", "Export routes from Tanzania", "EMA partnership network"][index];
+  const alt = useI18n().t.hero.alts[index];
   return (
     <picture>
       <source media="(max-aspect-ratio: 5/6)" srcSet={`/story/stage${index}-m.webp`} />

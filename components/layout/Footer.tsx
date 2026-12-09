@@ -1,44 +1,43 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/i18n/Link";
+import { useI18n } from "@/components/i18n/I18nProvider";
 import { Mail, MapPin, Phone } from "lucide-react";
 import { site } from "@/lib/site";
 import { Logo } from "./Logo";
 
-const columns = [
-  {
-    title: "Company",
-    links: [
-      { href: "/about", label: "About us" },
-      { href: "/services", label: "Services" },
-      { href: "/community", label: "Community Education" },
-      { href: "/partners", label: "Partners" },
-    ],
-  },
-  {
-    title: "Shop",
-    links: [
-      { href: "/shop", label: "All products" },
-      { href: "/cart", label: "Cart" },
-      { href: "/orders/track", label: "Track an order" },
-      { href: "/wholesale", label: "Wholesale & export" },
-    ],
-  },
-  {
-    title: "Connect",
-    links: [
-      { href: "/contact", label: "Contact" },
-      { href: "/partners#become-a-partner", label: "Become a partner" },
-      { href: site.socials.instagram, label: "Instagram" },
-      { href: site.socials.linkedin, label: "LinkedIn" },
-    ],
-  },
-];
-
 export function Footer() {
-  const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
+  const { t } = useI18n();
+  const f = t.footer;
+  const columns = [
+    {
+      title: f.company,
+      links: [
+        { href: "/about", label: f.aboutUs },
+        { href: "/services", label: f.services },
+        { href: "/community", label: f.community },
+        { href: "/partners", label: f.partners },
+      ],
+    },
+    {
+      title: f.shop,
+      links: [
+        { href: "/shop", label: f.allProducts },
+        { href: "/cart", label: f.cart },
+        { href: "/orders/track", label: f.track },
+        { href: "/wholesale", label: f.wholesale },
+      ],
+    },
+    {
+      title: f.connect,
+      links: [
+        { href: "/contact", label: f.contact },
+        { href: "/partners#become-a-partner", label: f.becomePartner },
+        { href: site.socials.instagram, label: "Instagram" },
+        { href: site.socials.linkedin, label: "LinkedIn" },
+      ],
+    },
+  ];
 
   return (
     <footer className="relative z-10 overflow-hidden bg-forest-deep text-white/80">
@@ -51,7 +50,7 @@ export function Footer() {
           <div className="inline-block rounded-2xl bg-white px-4 py-3">
             <Logo className="h-12 w-auto" priority={false} />
           </div>
-          <p className="mt-5 max-w-xs font-display text-xl text-white">{site.tagline}.</p>
+          <p className="mt-5 max-w-xs font-display text-xl text-white">{t.meta.tagline}.</p>
           <ul className="mt-6 space-y-2.5 text-sm">
             <li className="flex gap-2.5">
               <MapPin className="mt-0.5 size-4 shrink-0 text-leaf" aria-hidden />
@@ -59,7 +58,7 @@ export function Footer() {
             </li>
             <li className="flex gap-2.5">
               <Phone className="mt-0.5 size-4 shrink-0 text-leaf" aria-hidden />
-              <a href={`tel:${site.phone.replace(/\s/g, "")}`} className="hover:text-white">
+              <a dir="ltr" href={`tel:${site.phone.replace(/\s/g, "")}`} className="hover:text-white">
                 {site.phone}
               </a>
             </li>
@@ -89,9 +88,9 @@ export function Footer() {
       <div className="border-t border-white/10">
         <div className="container-ema flex flex-col gap-2 py-6 text-xs text-white/55 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {site.legalName}. All rights reserved.
+            © {new Date().getFullYear()} {site.legalName}. {f.rights}
           </p>
-          <p>Farming · Processing · Exporting · Importing — Made in Tanzania.</p>
+          <p>{f.strap}</p>
         </div>
       </div>
     </footer>

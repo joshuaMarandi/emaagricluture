@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
       : [],
   },
   experimental: {
+    // multiple root layouts ([lang] + admin) need a standalone 404 page
+    globalNotFound: true,
     optimizePackageImports: ["@react-three/drei", "framer-motion"],
     // admin photo uploads (validated to ≤ 5 MB in the action) + multipart overhead
     serverActions: { bodySizeLimit: "6mb" },

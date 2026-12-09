@@ -1,17 +1,22 @@
+import "server-only";
 import { en, type Dictionary } from "@/content/en";
+import { sw } from "@/content/sw";
+import { fr } from "@/content/fr";
+import { ar } from "@/content/ar";
+import { fi } from "@/content/fi";
+import { de } from "@/content/de";
+import { defaultLocale, isLocale, type Locale } from "./config";
 
-/**
- * i18n entry point. English is the default. To add Swahili:
- *   1. create content/sw.ts exporting `sw: Dictionary`
- *   2. register it below
- *   3. read the locale from a cookie or a /[locale] segment and pass it to getDictionary
- */
-export const locales = ["en"] as const;
-export type Locale = (typeof locales)[number];
-export const defaultLocale: Locale = "en";
+export * from "./config";
 
-const dictionaries: Record<Locale, Dictionary> = { en };
+const dictionaries: Record<Locale, Dictionary> = { en, sw, fr, ar, fi, de };
 
-export function getDictionary(locale: Locale = defaultLocale): Dictionary {
-  return dictionaries[locale] ?? dictionaries[defaultLocale];
+export function getDictionary(locale: string = defaultLocale): Dictionary {
+  return dictionaries[isLocale(locale) ? locale : defaultLocale];
+}
+
+/** Resolves the `lang` route param (validated by the proxy) to a Locale. */
+export async function langOf(params: Promise<{ lang: string }>): Promise<Locale> {
+  const { lang } = await params;
+  return isLocale(lang) ? lang : defaultLocale;
 }

@@ -1,18 +1,23 @@
+"use client";
+
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
+import { Price, useI18n } from "@/components/i18n/I18nProvider";
+import { fmt } from "@/lib/i18n/config";
 import type { ProductWithDetails } from "@/lib/data/types";
-import { formatTZS } from "@/lib/format";
 import { ProductArt } from "./ProductArt";
 
 export function ProductMedia({ product, sizes, priority }: { product: ProductWithDetails; sizes: string; priority?: boolean }) {
+  const { t } = useI18n();
   const img = product.images[0];
   if (img) {
     return <Image src={img.url} alt={img.alt || product.name} fill sizes={sizes} priority={priority} className="object-cover" />;
   }
-  return <ProductArt art={product.art} name={product.name} className="h-full w-full" />;
+  return <ProductArt art={product.art} name={product.name} label={fmt(t.product.packaging, { name: product.name })} className="h-full w-full" />;
 }
 
 export function ProductCard({ product, priority }: { product: ProductWithDetails; priority?: boolean }) {
+  const { t } = useI18n();
   const prices = product.variants.map((v) => v.price);
   const from = prices.length ? Math.min(...prices) : 0;
   const inStock = product.variants.some((v) => v.stock > 0);
@@ -25,11 +30,11 @@ export function ProductCard({ product, priority }: { product: ProductWithDetails
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
           <ProductMedia product={product} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" priority={priority} />
         </div>
-        <div className="absolute left-3 top-3 flex gap-2">
+        <div className="absolute start-3 top-3 flex gap-2">
           {product.badge && (
             <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-forest-deep shadow-sm backdrop-blur">{product.badge}</span>
           )}
-          {!inStock && <span className="rounded-full bg-charcoal/85 px-3 py-1 text-xs font-semibold text-white">Sold out</span>}
+          {!inStock && <span className="rounded-full bg-charcoal/85 px-3 py-1 text-xs font-semibold text-white">{t.shop.soldOut}</span>}
         </div>
       </div>
       <div className="flex flex-1 flex-col p-5">
@@ -38,10 +43,10 @@ export function ProductCard({ product, priority }: { product: ProductWithDetails
         <p className="mt-2 line-clamp-2 text-sm text-muted">{product.short_description}</p>
         <div className="mt-auto flex items-end justify-between pt-4">
           <p className="text-sm text-muted">
-            {product.variants.length > 1 && <span>From </span>}
-            <span className="text-lg font-semibold text-ink">{formatTZS(from)}</span>
+            {product.variants.length > 1 && <span>{t.shop.from} </span>}
+            <Price tzs={from} className="text-lg font-semibold text-ink" />
           </p>
-          <span className="grid size-10 place-items-center rounded-full bg-leaf-100 text-forest transition-colors group-hover:bg-forest group-hover:text-white" aria-hidden>
+          <span className="grid size-10 place-items-center rounded-full bg-leaf-100 text-forest transition-colors group-hover:bg-forest group-hover:text-white rtl:-scale-x-100" aria-hidden>
             →
           </span>
         </div>

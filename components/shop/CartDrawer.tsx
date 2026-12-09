@@ -1,16 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/i18n/Link";
+import { Price, useI18n } from "@/components/i18n/I18nProvider";
+import { fmt } from "@/lib/i18n/config";
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useCart, cartSubtotal } from "@/lib/cart-store";
-import { formatTZS } from "@/lib/format";
 
 export function CartDrawer() {
   const { items, open, setOpen, setQty, remove } = useCart();
   const subtotal = cartSubtotal(items);
+  const { t: d, lang } = useI18n();
+  const t = d.cart;
+  const from = lang === "ar" ? "-100%" : "100%";
 
   useEffect(() => {
     if (!open) return;
@@ -34,20 +38,20 @@ export function CartDrawer() {
           <motion.aside
             role="dialog"
             aria-modal="true"
-            aria-label="Shopping cart"
-            className="fixed inset-y-0 right-0 z-[61] flex w-full max-w-md flex-col bg-cream shadow-2xl"
-            initial={{ x: "100%" }}
+            aria-label={t.drawerLabel}
+            className="fixed inset-y-0 end-0 z-[61] flex w-full max-w-md flex-col bg-cream shadow-2xl"
+            initial={{ x: from }}
             animate={{ x: 0 }}
-            exit={{ x: "100%" }}
+            exit={{ x: from }}
             transition={{ type: "spring", stiffness: 320, damping: 36 }}
             data-lenis-prevent
           >
             <div className="flex items-center justify-between border-b border-line px-5 py-4">
-              <h2 className="font-display text-2xl text-forest-deep">Your cart</h2>
+              <h2 className="font-display text-2xl text-forest-deep">{t.title}</h2>
               <button
                 onClick={() => setOpen(false)}
                 className="grid size-10 place-items-center rounded-full hover:bg-mist"
-                aria-label="Close cart"
+                aria-label={t.closeCart}
                 autoFocus
               >
                 <X className="size-5" aria-hidden />
@@ -58,9 +62,9 @@ export function CartDrawer() {
               <div className="grid flex-1 place-items-center p-8 text-center">
                 <div>
                   <ShoppingBag className="mx-auto size-10 text-leaf" aria-hidden />
-                  <p className="mt-4 text-muted">Your cart is empty.</p>
+                  <p className="mt-4 text-muted">{d.common.cartEmpty}</p>
                   <Link href="/shop" onClick={() => setOpen(false)} className="btn btn-primary mt-6">
-                    Browse products
+                    {d.common.browseProducts}
                   </Link>
                 </div>
               </div>
@@ -88,7 +92,7 @@ export function CartDrawer() {
                             <button
                               className="grid size-8 place-items-center"
                               onClick={() => setQty(item.variantId, item.quantity - 1)}
-                              aria-label={`Decrease ${item.name}`}
+                              aria-label={fmt(t.decrease, { name: item.name })}
                             >
                               <Minus className="size-3.5" aria-hidden />
                             </button>
@@ -99,18 +103,18 @@ export function CartDrawer() {
                               className="grid size-8 place-items-center disabled:opacity-30"
                               onClick={() => setQty(item.variantId, item.quantity + 1)}
                               disabled={item.quantity >= item.maxQuantity}
-                              aria-label={`Increase ${item.name}`}
+                              aria-label={fmt(t.increase, { name: item.name })}
                             >
                               <Plus className="size-3.5" aria-hidden />
                             </button>
                           </div>
-                          <span className="font-semibold">{formatTZS(item.unitPrice * item.quantity)}</span>
+                          <Price tzs={item.unitPrice * item.quantity} className="font-semibold" />
                         </div>
                       </div>
                       <button
                         onClick={() => remove(item.variantId)}
                         className="self-start p-1 text-muted hover:text-red-700"
-                        aria-label={`Remove ${item.name}`}
+                        aria-label={fmt(t.remove, { name: item.name })}
                       >
                         <Trash2 className="size-4" aria-hidden />
                       </button>
@@ -119,15 +123,15 @@ export function CartDrawer() {
                 </ul>
                 <div className="border-t border-line bg-white p-5">
                   <div className="flex items-center justify-between text-lg">
-                    <span className="text-muted">Subtotal</span>
-                    <span className="font-semibold text-forest-deep">{formatTZS(subtotal)}</span>
+                    <span className="text-muted">{d.common.subtotal}</span>
+                    <Price tzs={subtotal} className="font-semibold text-forest-deep" />
                   </div>
-                  <p className="mt-1 text-xs text-muted">Delivery calculated at checkout.</p>
+                  <p className="mt-1 text-xs text-muted">{t.deliveryNote}</p>
                   <Link href="/checkout" onClick={() => setOpen(false)} className="btn btn-primary mt-4 w-full">
-                    Checkout
+                    {d.common.checkout}
                   </Link>
                   <Link href="/cart" onClick={() => setOpen(false)} className="btn btn-ghost mt-2 w-full">
-                    View cart
+                    {t.viewCart}
                   </Link>
                 </div>
               </>

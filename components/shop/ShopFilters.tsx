@@ -5,12 +5,15 @@ import { useEffect, useState, useTransition } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import type { Category } from "@/lib/data/types";
 import { cn } from "@/lib/format";
+import { fmt } from "@/lib/i18n/config";
+import { useI18n, useMoney } from "@/components/i18n/I18nProvider";
 
+/** Bands are in TZS (prices are stored in TZS); labels follow the chosen currency. */
 const PRICE_BANDS = [
-  { label: "Any price", min: "", max: "" },
-  { label: "Under 10,000", min: "", max: "10000" },
-  { label: "10,000 – 20,000", min: "10000", max: "20000" },
-  { label: "Over 20,000", min: "20000", max: "" },
+  { min: "", max: "" },
+  { min: "", max: "10000" },
+  { min: "10000", max: "20000" },
+  { min: "20000", max: "" },
 ];
 
 export function ShopFilters({ categories, total }: { categories: Category[]; total: number }) {
@@ -19,6 +22,17 @@ export function ShopFilters({ categories, total }: { categories: Category[]; tot
   const params = useSearchParams();
   const [pending, start] = useTransition();
   const [q, setQ] = useState(params.get("q") ?? "");
+  const { t } = useI18n();
+  const money = useMoney();
+  const s = t.shop;
+  const bandLabel = (b: (typeof PRICE_BANDS)[number]) =>
+    !b.min && !b.max
+      ? s.anyPrice
+      : !b.min
+        ? fmt(s.under, { amount: money(Number(b.max)) })
+        : !b.max
+          ? fmt(s.over, { amount: money(Number(b.min)) })
+          : `${money(Number(b.min))} – ${money(Number(b.max))}`;
 
   const set = (patch: Record<string, string>) => {
     const next = new URLSearchParams(params.toString());
@@ -46,16 +60,16 @@ export function ShopFilters({ categories, total }: { categories: Category[]; tot
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <label className="relative flex-1">
-          <span className="sr-only">Search products</span>
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder="Search cashews, coffee, vanilla…" className="field !rounded-full !pl-11" />
+          <span className="sr-only">{s.search}</span>
+          <Search className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <input value={q} onChange={(e) => setQ(e.target.value)} type="search" placeholder={s.searchPlaceholder} className="field !rounded-full !ps-11" />
         </label>
         <div className="flex gap-3">
           <label className="relative flex-1 sm:flex-none">
-            <span className="sr-only">Price</span>
-            <SlidersHorizontal className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+            <span className="sr-only">{s.price}</span>
+            <SlidersHorizontal className="pointer-events-none absolute start-4 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
             <select
-              className="field !rounded-full !pl-10 sm:w-48"
+              className="field !rounded-full !ps-10 sm:w-52"
               value={band < 0 ? 0 : band}
               onChange={(e) => {
                 const b = PRICE_BANDS[Number(e.target.value)];
@@ -63,25 +77,25 @@ export function ShopFilters({ categories, total }: { categories: Category[]; tot
               }}
             >
               {PRICE_BANDS.map((b, i) => (
-                <option key={b.label} value={i}>
-                  {b.label}
+                <option key={i} value={i}>
+                  {bandLabel(b)}
                 </option>
               ))}
             </select>
           </label>
           <label className="flex-1 sm:flex-none">
-            <span className="sr-only">Sort by</span>
+            <span className="sr-only">{s.sortBy}</span>
             <select className="field !rounded-full sm:w-44" value={sort} onChange={(e) => set({ sort: e.target.value === "featured" ? "" : e.target.value })}>
-              <option value="featured">Featured</option>
-              <option value="price-asc">Price: low to high</option>
-              <option value="price-desc">Price: high to low</option>
-              <option value="newest">Newest</option>
+              <option value="featured">{s.sort.featured}</option>
+              <option value="price-asc">{s.sort.priceAsc}</option>
+              <option value="price-desc">{s.sort.priceDesc}</option>
+              <option value="newest">{s.sort.newest}</option>
             </select>
           </label>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Category">
-        {[{ slug: "", name: "All" }, ...categories].map((c) => (
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label={s.category}>
+        {[{ slug: "", name: s.all }, ...categories].map((c) => (
           <button
             key={c.slug || "all"}
             type="button"
@@ -104,11 +118,11 @@ export function ShopFilters({ categories, total }: { categories: Category[]; tot
             }}
             className="inline-flex items-center gap-1 px-3 py-2 text-sm text-muted hover:text-forest-deep"
           >
-            <X className="size-4" aria-hidden /> Clear
+            <X className="size-4" aria-hidden /> {s.clear}
           </button>
         )}
-        <span className={cn("ml-auto text-sm text-muted transition-opacity", pending && "opacity-50")} aria-live="polite">
-          {total} product{total === 1 ? "" : "s"}
+        <span className={cn("ms-auto text-sm text-muted transition-opacity", pending && "opacity-50")} aria-live="polite">
+          {total === 1 ? s.productCountOne : fmt(s.productCount, { count: total })}
         </span>
       </div>
     </div>

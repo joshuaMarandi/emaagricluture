@@ -288,3 +288,8 @@ html.lenis body {
     transform: translateX(-50%);
   }
 }
+
+/* right-to-left (Arabic): mirror directional icons */
+[dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-left, .lucide-chevron-right) {
+  transform: scaleX(-1);
+}

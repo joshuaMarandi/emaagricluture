@@ -3,11 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { cn } from "@/lib/format";
+import { useI18n } from "@/components/i18n/I18nProvider";
+
+type Option = string | { value: string; label: string };
 
 export type Field =
   | { name: string; label: string; type?: "text" | "email" | "tel" | "number"; required?: boolean; placeholder?: string; autoComplete?: string; span?: 1 | 2 }
   | { name: string; label: string; type: "textarea"; required?: boolean; placeholder?: string; rows?: number; span?: 1 | 2 }
-  | { name: string; label: string; type: "select"; options: readonly string[]; required?: boolean; span?: 1 | 2; placeholder?: string }
+  | { name: string; label: string; type: "select"; options: readonly Option[]; required?: boolean; span?: 1 | 2; placeholder?: string }
   | { name: string; label: string; type: "radio"; options: readonly { value: string; label: string }[]; required?: boolean; span?: 1 | 2 };
 
 /**
@@ -17,9 +20,9 @@ export type Field =
 export function LeadForm({
   kind,
   fields,
-  submitLabel = "Send",
-  successTitle = "Thank you!",
-  successBody = "We've received your message and will get back to you within one business day.",
+  submitLabel,
+  successTitle,
+  successBody,
   initial = {},
 }: {
   kind: "contact" | "wholesale" | "partner" | "education";
@@ -32,6 +35,10 @@ export function LeadForm({
   const [state, setState] = useState<"idle" | "sending" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const { lang, t } = useI18n();
+  // server validation messages are English; other languages get a translated generic hint
+  const localise = (errs: Record<string, string>) =>
+    lang === "en" ? errs : Object.fromEntries(Object.keys(errs).map((k) => [k, t.common.fieldError]));
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -51,8 +58,8 @@ export function LeadForm({
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setFieldErrors(json.fields ?? {});
-        setError(json.error ?? "Something went wrong.");
+        setFieldErrors(localise(json.fields ?? {}));
+        setError(lang === "en" ? (json.error ?? t.common.genericError) : t.common.genericError);
         setState("idle");
         const first = Object.keys(json.fields ?? {})[0];
         if (first) document.getElementById(`${kind}-${first}`)?.focus();
@@ -60,7 +67,7 @@ export function LeadForm({
       }
       setState("done");
     } catch {
-      setError("Network error — please check your connection and try again.");
+      setError(t.common.networkError);
       setState("idle");
     }
   }
@@ -69,8 +76,8 @@ export function LeadForm({
     return (
       <div className="card-soft p-8 text-center" role="status">
         <CheckCircle2 className="mx-auto size-12 text-leaf" aria-hidden />
-        <h3 className="display mt-4 text-3xl">{successTitle}</h3>
-        <p className="mt-3 text-muted">{successBody}</p>
+        <h3 className="display mt-4 text-3xl">{successTitle ?? t.forms.successTitle}</h3>
+        <p className="mt-3 text-muted">{successBody ?? t.forms.successBody}</p>
       </div>
     );
   }
@@ -78,7 +85,7 @@ export function LeadForm({
   return (
     <form onSubmit={onSubmit} noValidate className="grid gap-5 sm:grid-cols-2">
       {/* honeypot */}
-      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+      <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden" dir="ltr">
         <label>
           Website
           <input type="text" name="website" tabIndex={-1} autoComplete="off" />
@@ -123,13 +130,16 @@ export function LeadForm({
                 ) : f.type === "select" ? (
                   <select {...common} className={cn("field", err && "!border-red-600")} defaultValue={initial[f.name] ?? ""}>
                     <option value="" disabled>
-                      {f.placeholder ?? "Select…"}
+                      {f.placeholder ?? t.common.select}
                     </option>
-                    {f.options.map((o) => (
-                      <option key={o} value={o}>
-                        {o}
-                      </option>
-                    ))}
+                    {f.options.map((o) => {
+                      const { value, label } = typeof o === "string" ? { value: o, label: o } : o;
+                      return (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      );
+                    })}
                   </select>
                 ) : (
                   <input
@@ -153,7 +163,7 @@ export function LeadForm({
       <div className="flex flex-col gap-3 sm:col-span-2 sm:flex-row sm:items-center">
         <button type="submit" disabled={state === "sending"} className="btn btn-primary disabled:opacity-60">
           {state === "sending" ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <Send className="size-4" aria-hidden />}
-          {state === "sending" ? "Sending…" : submitLabel}
+          {state === "sending" ? t.forms.sending : (submitLabel ?? t.forms.send)}
         </button>
         {error && (
           <p role="alert" className="text-sm text-red-700">

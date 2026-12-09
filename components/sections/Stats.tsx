@@ -38,9 +38,9 @@ function CountUp({ value }: { value: string }) {
   );
 }
 
-export function Stats({ stats }: { stats: Array<{ value: string; label: string }> }) {
+export function Stats({ stats, label }: { stats: Array<{ value: string; label: string }>; label: string }) {
   return (
-    <section aria-label="Our impact" className="relative">
+    <section aria-label={label} className="relative">
       <div className="container-ema">
         <div className="glass shine grid grid-cols-2 gap-y-8 rounded-[2rem] px-6 py-10 sm:px-10 lg:grid-cols-4 lg:divide-x lg:divide-line">
           {stats.map((s) => (

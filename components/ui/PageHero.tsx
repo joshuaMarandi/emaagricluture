@@ -11,7 +11,7 @@ export function PageHero({
 }: {
   eyebrow: string;
   title: string;
-  intro?: string;
+  intro?: ReactNode;
   children?: ReactNode;
   aside?: ReactNode;
 }) {
