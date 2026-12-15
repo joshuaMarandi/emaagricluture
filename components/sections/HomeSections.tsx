@@ -1,10 +1,55 @@
 import Link from "@/components/i18n/Link";
-import { ArrowRight, Cpu, Factory, Leaf, Plane, Quote, Sprout, Tractor, Users } from "lucide-react";
+import { ArrowRight, Ban, Cpu, Factory, Leaf, Plane, Quote, ScanSearch, Sprout, Tractor, Users } from "lucide-react";
 import type { Dictionary, EditableContent } from "@/content/en";
 import type { Partner, ProductWithDetails } from "@/lib/data/types";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { ProductCard } from "@/components/shop/ProductCard";
+
+const ORGANIC_ICONS = [Ban, Sprout, Leaf, ScanSearch];
+
+/** Organic promise: the first thing after the 3D story. */
+export function Organic({ t }: { t: Dictionary }) {
+  const o = t.organic;
+  return (
+    <section className="section-y relative overflow-hidden" aria-labelledby="organic-title">
+      <div aria-hidden className="pointer-events-none absolute -left-32 top-10 size-[28rem] rounded-full bg-leaf-100/70 blur-3xl" />
+      <div className="container-ema relative grid items-center gap-12 lg:grid-cols-[1fr_1.15fr]">
+        <Reveal>
+          <span className="inline-flex items-center gap-2 rounded-full border border-leaf-200 bg-white px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-leaf-700 shadow-soft">
+            <Leaf className="size-4" aria-hidden /> {o.eyebrow}
+          </span>
+          <h2 id="organic-title" className="display mt-5 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">
+            {o.title}
+          </h2>
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink/80">{o.intro}</p>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link href="/shop" className="btn btn-primary">
+              {t.home.shopProducts} <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
+            </Link>
+            <Link href="/services" className="btn btn-ghost">
+              {o.learnMore}
+            </Link>
+          </div>
+        </Reveal>
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {o.points.map((pt, i) => {
+            const Icon = ORGANIC_ICONS[i] ?? Leaf;
+            return (
+              <Reveal key={pt.title} as="li" delay={i * 0.08} className="card-soft !rounded-[1.75rem] p-6">
+                <span className="grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-leaf to-leaf-700 text-white shadow-lift">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <h3 className="mt-5 font-display text-2xl text-forest-deep">{pt.title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted">{pt.body}</p>
+              </Reveal>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 const PILLAR_ICONS = { agritech: Cpu, sustainable: Sprout, education: Users } as const;
 

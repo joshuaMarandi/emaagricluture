@@ -4,9 +4,9 @@ import type { Dictionary } from "./en";
 export const fi: Dictionary = {
   editable: {
     hero: {
-      eyebrow: "Viljely · Jalostus · Vienti",
+      eyebrow: "Luomu · Viljely · Jalostus · Vienti",
       title: "Maasta, huolella.",
-      subtitle: "EMA Agriculture viljelee, jalostaa ja vie laadukkaita afrikkalaisia tuotteita maailmalle.",
+      subtitle: "EMA Agriculture viljelee, jalostaa ja vie afrikkalaisia luomutuotteita — kasvatettu ilman synteettisiä kemikaaleja, maaperästämme maailmalle.",
       primaryCta: "Osta tuotteita",
       secondaryCta: "Tutustu tarinaamme",
     },
@@ -68,7 +68,7 @@ export const fi: Dictionary = {
   meta: {
     title: "EMA Agriculture — viljelyä, jalostusta ja vientiä Tansaniasta",
     ogTitle: "EMA Agriculture — Maasta, huolella.",
-    description: "EMA Agriculture on tansanialainen maatalousyritys, joka viljelee, jalostaa, vie ja tuo maahan laadukkaita afrikkalaisia tuotteita — avokadoja, cashewpähkinöitä, kahvia, mausteita, teetä, vaniljaa ja paljon muuta.",
+    description: "EMA Agriculture on tansanialainen maatalousyritys, joka viljelee, jalostaa ja vie luomutuotteita — avokadoja, cashewpähkinöitä, kahvia, mausteita, teetä, vaniljaa ja muuta, kasvatettu ilman synteettisiä kemikaaleja.",
     tagline: "Luontoa vaalien, arvoa tuottaen",
     about: { title: "Tietoa meistä", description: "EMA Agriculture Ltd on tansanialainen maatalousyritys, joka tuottaa ja toimittaa laadukkaita maataloustuotteita koti- ja kansainvälisille markkinoille." },
     services: { title: "Palvelut — viljely, jalostus, vienti, tuonti ja kumppanuudet", description: "Kokonaisvaltaisia maatalouspalveluita Tansaniasta: viljely, jalostus, vienti, tuonti ja kumppanuudet." },
@@ -142,7 +142,40 @@ export const fi: Dictionary = {
     skip: "Ohita 3D-tarina",
     preparing: "Valmistellaan tilaa…",
     scroll: "Vieritä",
+    introTitle: "Tervetuloa EMA Agricultureen",
+    introBody: "Valmistelemme 3D-kierrosta luomutilallamme — se vie vain hetken.",
+    introSkip: "Ohita ja siirry sivustolle",
+    introSteps: ["Valmistellaan maaperää…", "Istutetaan luomutaimia…", "Käynnistetään traktori…", "Avokadot kypsyvät…", "Avataan pakkaamo…"],
     alts: ["EMAn traktori muokkaa peltoa", "Avokadosato hedelmätarhassa", "EMAn pakkaamo ja jakeluautot", "Vientireitit Tansaniasta", "EMAn kumppaniverkosto"],
+  },
+
+  organic: {
+    badge: "Luomu",
+    tagline: "Luonnonmukaisesti kasvatettu — ei synteettisiä kemikaaleja, ei lisäaineita",
+    eyebrow: "Luonnostaan luomua",
+    title: "Puhtaita luomutuotteita — sellaisina kuin luonto ne teki.",
+    intro: "Kaikki myymämme on kasvatettu luonnonmukaisesti Tansanian maaperässä ja jalostettu ilman lisäaineita — maistat sadon, et kemiaa.",
+    points: [
+      {
+        title: "Ei synteettisiä kemikaaleja",
+        body: "Ei synteettisiä torjunta-aineita, rikkakasvien torjunta-aineita tai kemiallisia lannoitteita — kasvit suojataan luonnollisin keinoin.",
+      },
+      {
+        title: "Elävä, terve maaperä",
+        body: "Komposti, luonnonlanta ja viljelykierto pitävät maaperämme hedelmällisenä kaudesta toiseen.",
+      },
+      {
+        title: "Ei mitään lisättyä",
+        body: "Ei säilöntäaineita, väriaineita tai keinotekoisia aromeja — vain sato, puhdistettuna, kuivattuna ja pakattuna.",
+      },
+      {
+        title: "Jäljitettävissä tilalle asti",
+        body: "Jokainen erä voidaan jäljittää tilalle ja sadolle, josta se on peräisin.",
+      },
+    ],
+    productTitle: "Luonnonmukaisesti kasvatettu",
+    productBody: "Kasvatettu ilman synteettisiä kemikaaleja ja pakattu ilman lisäaineita — jäljitettävissä tilalle asti.",
+    learnMore: "Miten viljelemme",
   },
 
   home: {
@@ -384,6 +417,7 @@ export const fi: Dictionary = {
     eyebrow: "EMA-kauppa",
     title: "Tiloiltamme pöytääsi.",
     intro: "Jalostettu ja pakattu Tansaniassa. Maksa turvallisesti mobiilirahalla tai kortilla — ilmainen toimitus yli {amount}:n tilauksiin.",
+    introNoFree: "Jalostettu ja pakattu Tansaniassa. Maksa turvallisesti mobiilirahalla tai kortilla.",
     noMatch: "Suodattimiasi vastaavia tuotteita ei löytynyt.",
     tryAnother: "Kokeile toista hakua tai kategoriaa.",
     search: "Hae tuotteita",
@@ -416,6 +450,7 @@ export const fi: Dictionary = {
     add: "Lisää ostoskoriin",
     added: "Lisätty ostoskoriin",
     freeDelivery: "Ilmainen toimitus yli {amount}",
+    deliveryTz: "Toimitus koko Tansaniaan",
     secure: "Turvallinen mobiiliraha ja kortti",
     grown: "Kasvatettu ja pakattu Tansaniassa",
     about: "Tietoa tuotteesta",
@@ -451,6 +486,9 @@ export const fi: Dictionary = {
     emailReceipt: "Sähköposti (kuittia varten)",
     delivery: "2. Toimitus",
     region: "Alue",
+    country: "Maa",
+    city: "Kaupunki",
+    abroadNote: "Toimitamme myös ulkomaille — toimitushinta päivittyy, kun valitset maasi.",
     address: "Katu, alue / maamerkki",
     notes: "Toimitusohjeet (valinnainen)",
     notesPlaceholder: "esim. soita saapuessasi",

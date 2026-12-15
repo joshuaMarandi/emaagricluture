@@ -1,5 +1,5 @@
 import { HeroStory } from "@/components/sections/HeroStory";
-import { FeaturedProducts, FinalCta, HowItWorks, PartnersStrip, Pillars, Testimonials } from "@/components/sections/HomeSections";
+import { FeaturedProducts, FinalCta, HowItWorks, PartnersStrip, Organic, Pillars, Testimonials } from "@/components/sections/HomeSections";
 import { Stats } from "@/components/sections/Stats";
 import { getSiteContent } from "@/lib/content";
 import { db, safeRead } from "@/lib/data";
@@ -27,6 +27,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         className="relative z-10 -mt-[100svh] rounded-t-[2.5rem] bg-cream pt-16 shadow-[0_-30px_60px_-30px_rgba(23,63,13,0.25)] outline-none sm:pt-24"
       >
         <Stats stats={content.stats} label={t.home.impact} />
+        <Organic t={t} />
         <Pillars pillars={content.pillars} t={t} />
         <FeaturedProducts products={featured.length ? featured : products} t={t} />
         <HowItWorks t={t} />

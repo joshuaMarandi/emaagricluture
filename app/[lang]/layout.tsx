@@ -13,6 +13,7 @@ import { organizationJsonLd } from "@/lib/seo";
 import { getDictionary } from "@/lib/i18n";
 import { dirOf, intlLocale, isLocale, localePath, locales, ogLocale } from "@/lib/i18n/config";
 import { getRates } from "@/lib/currency-rates";
+import { getShippingSettings } from "@/lib/shipping-store";
 
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
@@ -53,7 +54,8 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const [dict, rates] = [getDictionary(lang), await getRates()];
+  const dict = getDictionary(lang);
+  const [rates, shipping] = await Promise.all([getRates(), getShippingSettings()]);
   return (
     <html lang={intlLocale[lang]} dir={dirOf(lang)} className={googleSans.variable}>
       <body className="min-h-dvh">
@@ -64,7 +66,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
           {dict.common.skipToContent}
         </a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd()) }} />
-        <I18nProvider lang={lang} dict={dict} rates={rates}>
+        <I18nProvider lang={lang} dict={dict} rates={rates} shipping={shipping}>
           <SmoothScroll />
           <Header />
           <main id="main">{children}</main>

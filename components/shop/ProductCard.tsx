@@ -5,6 +5,7 @@ import Link from "@/components/i18n/Link";
 import { Price, useI18n } from "@/components/i18n/I18nProvider";
 import { fmt } from "@/lib/i18n/config";
 import type { ProductWithDetails } from "@/lib/data/types";
+import { OrganicBadge } from "./OrganicBadge";
 import { ProductArt } from "./ProductArt";
 
 export function ProductMedia({ product, sizes, priority }: { product: ProductWithDetails; sizes: string; priority?: boolean }) {
@@ -30,7 +31,8 @@ export function ProductCard({ product, priority }: { product: ProductWithDetails
         <div className="absolute inset-0 transition-transform duration-700 group-hover:scale-[1.04]">
           <ProductMedia product={product} sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw" priority={priority} />
         </div>
-        <div className="absolute start-3 top-3 flex gap-2">
+        <div className="absolute start-3 top-3 flex flex-wrap gap-2">
+          <OrganicBadge label={t.organic.badge} className="!bg-white/90 shadow-sm backdrop-blur" />
           {product.badge && (
             <span className="rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-forest-deep shadow-sm backdrop-blur">{product.badge}</span>
           )}

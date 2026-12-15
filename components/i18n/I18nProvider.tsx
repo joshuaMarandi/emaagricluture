@@ -3,13 +3,26 @@
 import { createContext, useCallback, useContext, useSyncExternalStore, type ReactNode } from "react";
 import type { Dictionary } from "@/content/en";
 import { intlLocale, localePath, type Locale } from "@/lib/i18n/config";
+import type { ShippingSettings } from "@/lib/shipping";
 import { baseCurrency, convertFromTZS, CURRENCY_STORAGE_KEY, formatMoney, isCurrency, type Currency, type Rates } from "@/lib/currency";
 
-type Ctx = { lang: Locale; t: Dictionary; rates: Rates };
+type Ctx = { lang: Locale; t: Dictionary; rates: Rates; shipping: ShippingSettings };
 const I18nContext = createContext<Ctx | null>(null);
 
-export function I18nProvider({ lang, dict, rates, children }: { lang: Locale; dict: Dictionary; rates: Rates; children: ReactNode }) {
-  return <I18nContext.Provider value={{ lang, t: dict, rates }}>{children}</I18nContext.Provider>;
+export function I18nProvider({
+  lang,
+  dict,
+  rates,
+  shipping,
+  children,
+}: {
+  lang: Locale;
+  dict: Dictionary;
+  rates: Rates;
+  shipping: ShippingSettings;
+  children: ReactNode;
+}) {
+  return <I18nContext.Provider value={{ lang, t: dict, rates, shipping }}>{children}</I18nContext.Provider>;
 }
 
 export function useI18n() {

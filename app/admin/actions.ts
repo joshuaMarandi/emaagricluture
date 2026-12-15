@@ -12,7 +12,11 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { safeEqual } from "@/lib/payments/crypto";
 import { rateLimit } from "@/lib/rate-limit";
-import { setOrderStatus } from "@/lib/orders";
+import { CheckoutError, createManualOrder, setOrderStatus } from "@/lib/orders";
+import { manualOrderSchema } from "@/lib/validation";
+import { normalizeShipping, shippingSchema, ZONE_IDS } from "@/lib/shipping";
+import { SHIPPING_KEY } from "@/lib/shipping-store";
+import { TZ_REGIONS } from "@/lib/delivery";
 import { getDictionary } from "@/lib/i18n";
 
 export type ActionState = { ok?: boolean; error?: string; message?: string } | undefined;
@@ -72,6 +76,49 @@ export async function updateOrderStatusAction(_prev: ActionState, formData: Form
   }
   revalidatePath("/admin", "layout");
   return { ok: true, message: `Order marked ${parsed.data.status}.` };
+}
+
+/** Record an order taken by phone / WhatsApp / in person. Payload is JSON from the order builder. */
+export async function createManualOrderAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  let raw: unknown;
+  try {
+    raw = JSON.parse(String(formData.get("payload") ?? ""));
+  } catch {
+    return { error: "Could not read the form. Refresh and try again." };
+  }
+  const parsed = manualOrderSchema.safeParse(raw);
+  if (!parsed.success) return { error: parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join(" · ") };
+  let orderId: string;
+  try {
+    orderId = (await createManualOrder(parsed.data)).id;
+  } catch (e) {
+    if (e instanceof CheckoutError) return { error: e.message };
+    const msg = (e as Error).message ?? "";
+    if (/payment_method_check|channel/.test(msg))
+      return { error: "The database needs the manual-orders update: run supabase/migrations/20261215000000_manual_orders.sql in the Supabase SQL editor." };
+    console.error("[admin] manual order failed", e);
+    return { error: "Could not save the order: " + msg };
+  }
+  revalidatePath("/admin", "layout");
+  redirect(`/admin/orders/${orderId}`);
+}
+
+/* -------------------------------- shipping -------------------------------- */
+
+export async function saveShippingAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const num = (k: string) => String(formData.get(k) ?? "").replace(/[,\s]/g, "");
+  const candidate = {
+    freeThreshold: num("freeThreshold") || "0",
+    regions: Object.fromEntries(TZ_REGIONS.map((r) => [r, num(`region:${r}`)])),
+    zones: Object.fromEntries(ZONE_IDS.map((id) => [id, { enabled: formData.get(`zone:${id}:enabled`) === "on", fee: num(`zone:${id}:fee`) || "0" }])),
+  };
+  const parsed = shippingSchema.safeParse(candidate);
+  if (!parsed.success) return { error: "Prices must be whole numbers in TZS (no decimals). Check: " + parsed.error.issues.map((i) => i.path.join(" ")).join(", ") };
+  await db().setContent(SHIPPING_KEY, normalizeShipping(parsed.data));
+  revalidatePath("/", "layout");
+  return { ok: true, message: "Shipping prices saved — checkout uses them immediately." };
 }
 
 /* -------------------------------- products -------------------------------- */

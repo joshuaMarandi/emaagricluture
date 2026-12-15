@@ -293,3 +293,23 @@ html.lenis body {
 [dir="rtl"] :is(.lucide-arrow-right, .lucide-arrow-left, .lucide-chevron-left, .lucide-chevron-right) {
   transform: scaleX(-1);
 }
+
+/* ── 3D story intro (components/sections/StoryIntro.tsx) ───────────── */
+@keyframes ema-intro-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes ema-intro-leaf { 0% { transform: scale(0); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes ema-intro-sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes ema-intro-sun { 0%, 100% { transform: scale(0.92); opacity: 0.28; } 50% { transform: scale(1.06); opacity: 0.45; } }
+@keyframes ema-intro-shimmer { from { inset-inline-start: -35%; } to { inset-inline-start: 105%; } }
+@keyframes ema-intro-step { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.ema-intro-stem { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ema-intro-grow 0.9s 0.2s ease-out forwards; }
+.ema-intro-leaf { transform-box: fill-box; transform: scale(0); animation: ema-intro-leaf 0.6s ease-out forwards, ema-intro-sway 3.2s 1.8s ease-in-out infinite; }
+.ema-intro-leaf-l { transform-origin: 100% 100%; animation-delay: 0.8s, 1.8s; }
+.ema-intro-leaf-r { transform-origin: 0% 100%; animation-delay: 1.05s, 2s; }
+.ema-intro-sun { transform-box: fill-box; transform-origin: center; animation: ema-intro-sun 3.6s ease-in-out infinite; }
+.ema-intro-shimmer { animation: ema-intro-shimmer 1.6s linear infinite; }
+.ema-intro-step { animation: ema-intro-step 0.4s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .ema-intro-stem { animation: none; stroke-dashoffset: 0; }
+  .ema-intro-leaf { animation: none; transform: none; }
+  .ema-intro-sun, .ema-intro-shimmer, .ema-intro-step { animation: none; }
+}

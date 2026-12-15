@@ -8,6 +8,8 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   airtelmoney: "Airtel Money",
   halopesa: "Halopesa",
   card: "Visa / Mastercard",
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
 };
 
 export const MOBILE_MONEY: PaymentMethod[] = ["mpesa", "tigopesa", "airtelmoney", "halopesa"];

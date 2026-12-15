@@ -7,15 +7,15 @@ import { rich } from "@/components/i18n/T";
 import { fmt } from "@/lib/i18n/config";
 import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { cartSubtotal, useCart } from "@/lib/cart-store";
-import { FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
 import { useHydrated } from "@/lib/use-hydrated";
 
 export default function CartPage() {
   const { items, setQty, remove } = useCart();
   const mounted = useHydrated();
   const subtotal = cartSubtotal(items);
-  const toFree = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
-  const { t: d } = useI18n();
+  const { t: d, shipping } = useI18n();
+  const threshold = shipping.freeThreshold;
+  const toFree = threshold > 0 ? Math.max(0, threshold - subtotal) : -1;
   const t = d.cart;
 
   return (
@@ -97,7 +97,7 @@ export default function CartPage() {
                     {rich(t.addMore, { amount: <Price tzs={toFree} className="font-semibold text-forest-deep" /> })}
                   </p>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-leaf-100">
-                    <div className="h-full rounded-full bg-gradient-to-r from-leaf to-gold" style={{ width: `${Math.min(100, (subtotal / FREE_DELIVERY_THRESHOLD) * 100)}%` }} />
+                    <div className="h-full rounded-full bg-gradient-to-r from-leaf to-gold" style={{ width: `${Math.min(100, (subtotal / threshold) * 100)}%` }} />
                   </div>
                 </div>
               )}

@@ -23,6 +23,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="font-display text-4xl text-forest-deep">{order.number}</h1>
         <StatusBadge status={order.status} />
+        {order.channel && order.channel !== "website" && (
+          <span className="rounded-full bg-gold-soft px-3 py-1 text-xs font-semibold capitalize text-forest-deep">Manual · via {order.channel.replace("_", "-")}</span>
+        )}
       </div>
       <div className="grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <div className="space-y-6">

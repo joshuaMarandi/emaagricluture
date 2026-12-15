@@ -15,7 +15,12 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl text-forest-deep">Orders</h1>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-4xl text-forest-deep">Orders</h1>
+          <Link href="/admin/orders/new" className="btn btn-primary !min-h-10 !px-4 text-sm">
+            + New order
+          </Link>
+        </div>
         <form className="flex gap-2">
           {status && <input type="hidden" name="status" value={status} />}
           <label className="sr-only" htmlFor="q">
@@ -63,7 +68,10 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                   <span className="block text-xs text-muted">{o.customer_phone}</span>
                 </td>
                 <td className="px-4 py-3">{o.delivery_region}</td>
-                <td className="px-4 py-3">{PAYMENT_METHOD_LABELS[o.payment_method]}</td>
+                <td className="px-4 py-3">
+                  {PAYMENT_METHOD_LABELS[o.payment_method] ?? o.payment_method}
+                  {o.channel && o.channel !== "website" && <span className="block text-xs capitalize text-muted">via {o.channel.replace("_", "-")}</span>}
+                </td>
                 <td className="px-4 py-3 font-semibold">{formatTZS(o.total)}</td>
                 <td className="px-4 py-3">
                   <StatusBadge status={o.status} />

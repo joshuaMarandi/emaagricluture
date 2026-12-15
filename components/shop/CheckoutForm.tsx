@@ -9,7 +9,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertCircle, CreditCard, ExternalLink, Loader2, Lock, Smartphone } from "lucide-react";
 import { cartSubtotal, useCart } from "@/lib/cart-store";
-import { deliveryFee, TZ_REGIONS } from "@/lib/delivery";
+import { TZ_REGIONS } from "@/lib/delivery";
+import { countryName, HOME_COUNTRY, shippableCountries, shippingFee, shipsAbroad } from "@/lib/shipping";
 import { cn } from "@/lib/format";
 import type { PaymentMethod } from "@/lib/data/types";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -29,11 +30,13 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   const params = useSearchParams();
   const items = useCart((s) => s.items);
   const mounted = useHydrated();
-  const { t: d, lang, href } = useI18n();
+  const { t: d, lang, href, shipping, intl } = useI18n();
   const t = d.checkout;
   const money = useMoney();
   const currency = useCurrency();
   const [region, setRegion] = useState<string>("Dar es Salaam");
+  const [country, setCountry] = useState<string>(HOME_COUNTRY);
+  const [city, setCity] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("mpesa");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(params.get("cancelled") ? t.cancelled : null);
@@ -44,8 +47,14 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   const errorRef = useRef<HTMLDivElement>(null);
 
   const subtotal = cartSubtotal(items);
-  const fee = deliveryFee(region, subtotal);
+  const abroad = country !== HOME_COUNTRY;
+  const feeOrNull = shippingFee(shipping, { country, region }, subtotal);
+  const fee = feeOrNull ?? 0;
   const total = subtotal + fee;
+  const destination = abroad ? [city, countryName(country, intl)].filter(Boolean).join(", ") : region;
+  const countries = shippableCountries(shipping)
+    .map((c) => ({ code: c, name: countryName(c, intl) }))
+    .sort((a, b) => (a.code === HOME_COUNTRY ? -1 : b.code === HOME_COUNTRY ? 1 : a.name.localeCompare(b.name, intl)));
 
   // poll payment status while waiting for the phone prompt
   useEffect(() => {
@@ -83,7 +92,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
     const payload = {
       items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
       customer: { name: fd.get("name"), phone: fd.get("phone"), email: fd.get("email") ?? "" },
-      delivery: { region: fd.get("region"), address: fd.get("address"), notes: fd.get("notes") ?? "" },
+      delivery: { country, region: abroad ? "" : region, city: abroad ? city : "", address: fd.get("address"), notes: fd.get("notes") ?? "" },
       payment: { method, phone: fd.get("payPhone") || fd.get("phone") },
       website: fd.get("website") ?? "",
     };
@@ -214,16 +223,35 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
           <fieldset className="card-soft p-6 sm:p-8">
             <legend className="float-left mb-6 font-display text-2xl text-forest-deep">{t.delivery}</legend>
             <div className="clear-both grid gap-5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="region" className="label">
-                  {t.region} <span className="text-gold">*</span>
-                </label>
-                <select id="region" name="region" className="field" value={region} onChange={(e) => setRegion(e.target.value)} required>
-                  {TZ_REGIONS.map((r) => (
-                    <option key={r}>{r}</option>
-                  ))}
-                </select>
-              </div>
+              {shipsAbroad(shipping) && (
+                <div className="sm:col-span-2">
+                  <label htmlFor="country" className="label">
+                    {t.country} <span className="text-gold">*</span>
+                  </label>
+                  <select id="country" name="country" className="field" value={country} onChange={(e) => setCountry(e.target.value)} required>
+                    {countries.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  {abroad && <p className="mt-1.5 text-xs text-muted">{t.abroadNote}</p>}
+                </div>
+              )}
+              {abroad ? (
+                <Input name="city" label={t.city} autoComplete="address-level2" required value={city} onChange={(e) => setCity(e.target.value)} error={fe("delivery.city")} />
+              ) : (
+                <div>
+                  <label htmlFor="region" className="label">
+                    {t.region} <span className="text-gold">*</span>
+                  </label>
+                  <select id="region" name="region" className="field" value={region} onChange={(e) => setRegion(e.target.value)} required>
+                    {TZ_REGIONS.map((r) => (
+                      <option key={r}>{r}</option>
+                    ))}
+                  </select>
+                </div>
+              )}
               <Input name="address" label={t.address} autoComplete="street-address" required error={fe("delivery.address")} />
               <div className="sm:col-span-2">
                 <label htmlFor="notes" className="label">
@@ -301,8 +329,8 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
               </dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted">{fmt(t.deliveryTo, { region })}</dt>
-              <dd>{fee === 0 ? d.common.free : <Price tzs={fee} />}</dd>
+              <dt className="text-muted">{fmt(t.deliveryTo, { region: destination || "…" })}</dt>
+              <dd>{feeOrNull === null ? "—" : fee === 0 ? d.common.free : <Price tzs={fee} />}</dd>
             </div>
             <div className="flex justify-between border-t border-line pt-3 text-lg font-semibold text-forest-deep">
               <dt>{d.common.total}</dt>
@@ -311,7 +339,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
               </dd>
             </div>
           </dl>
-          <button type="submit" disabled={submitting} className="btn btn-primary mt-6 h-14 w-full text-base disabled:opacity-60">
+          <button type="submit" disabled={submitting || feeOrNull === null} className="btn btn-primary mt-6 h-14 w-full text-base disabled:opacity-60">
             {submitting ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <Lock className="size-4" aria-hidden />}
             {submitting ? t.starting : fmt(t.pay, { amount: money(total, "TZS") })}
           </button>

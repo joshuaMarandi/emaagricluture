@@ -77,6 +77,8 @@ the mock provider unless `ALLOW_LOCAL_DATA` / `ALLOW_MOCK_PAYMENTS` are explicit
    select id, 'admin' from auth.users where email = 'you@emaagriculture.co.tz';
    ```
    Further admins/staff can be granted from **Admin → Settings**.
+5. Run later migrations in date order, e.g. `supabase/migrations/20261215000000_manual_orders.sql`
+   (adds the cash / bank-transfer payment methods and the order `channel` used by manual orders).
 
 **Security model**
 
@@ -210,6 +212,23 @@ Section and page headings are centred (`SectionHeading` defaults to `align="cent
   converted with daily rates from open.er-api.com (cached 12 h, built-in fallback in `lib/currency.ts`). Render prices with
   `<Price tzs={n} />`. Checkout shows the TZS amount that will be charged when another currency is selected.
 
+## 7b. Shipping, manual orders, organic copy, intro screen
+
+- **Shipping prices** are edited in **Admin → Settings → Shipping prices** (stored in `site_content` under the
+  key `shipping`; defaults in `lib/shipping.ts`): one fee per Tanzanian region, a free-delivery threshold for
+  Tanzania (0 = off), and international zones (East Africa, Africa, Middle East, Europe, Asia, Americas, Oceania)
+  with a flat fee each. Zones start **switched off**; when at least one is on, checkout shows a country picker
+  and asks for a city instead of a region. The server always recalculates the fee.
+- **Manual orders** (sales by phone, WhatsApp, walk-in, email or export deals): **Admin → Orders → New order**.
+  Pick catalogue items (priced from the database) or type custom lines, choose paid/pending, payment method
+  (cash, bank transfer or mobile money / card) and whether to take catalogue items out of stock. The order gets
+  a normal order number, so the customer can track it on `/track`.
+- **Organic:** `organic` section in each `content/*.ts` (home section, "Organic" chip on product cards, product-page
+  note, shop tagline). The wording avoids claiming a certification — add the certifier's name once you have one.
+- **Intro screen:** `components/sections/StoryIntro.tsx` covers the 3D story until the scene is ready (minimum
+  1.4 s on the first visit of a session, at most 20 s; hidden at once if the visitor scrolls or presses skip, or
+  if the device gets the lightweight 2D version). Copy: `hero.intro*` keys.
+
 ## 8. Project structure
 
 ```
@@ -257,7 +276,7 @@ Everything below is currently a **placeholder** in the code/content:
 - [ ] **Contact details** — confirm phone, email, P.O. Box, WhatsApp number, social links, map location (`lib/site.ts`).
 - [ ] **Impact numbers** (Admin → Site content → Impact numbers).
 - [ ] **Testimonials** — real quotes with permission; **partners** — names + logos; **team** — names, roles, photos (`app/(site)/about/page.tsx`).
-- [ ] **Delivery fees** per region (`lib/delivery.ts`).
+- [ ] **Delivery fees** per region and abroad: set them in Admin → Settings → Shipping prices.
 - [ ] **Payment gateway** account + sandbox/live keys (Selcom, Snippe or Payme Africa).
 - [ ] **Supabase** project (or permission to create one) and the first admin email.
 - [ ] **Domain** + hosting choice; email/SMS provider for notifications (e.g. Resend + Beem Africa).

@@ -3,11 +3,12 @@ import { randomBytes } from "crypto";
 import type { z } from "zod";
 import { db } from "@/lib/data";
 import type { Order, OrderStatus, OrderWithItems } from "@/lib/data/types";
-import { deliveryFee } from "@/lib/delivery";
+import { countryName, HOME_COUNTRY, shippingFee } from "@/lib/shipping";
+import { getShippingSettings } from "@/lib/shipping-store";
 import { getActiveProvider, getProvider, PaymentError, type WebhookEvent } from "@/lib/payments";
 import { notify } from "@/lib/notifications";
 import { site } from "@/lib/site";
-import type { checkoutSchema } from "@/lib/validation";
+import type { checkoutSchema, manualOrderSchema } from "@/lib/validation";
 
 export class CheckoutError extends Error {
   constructor(
@@ -69,8 +70,10 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
 
   const items = lines.filter((l): l is NonNullable<typeof l> => l !== null);
   const subtotal = items.reduce((n, i) => n + i.line_total, 0);
-  const fee = deliveryFee(input.delivery.region, subtotal);
+  const fee = shippingFee(await getShippingSettings(), input.delivery, subtotal);
+  if (fee === null) throw new CheckoutError("We don't deliver to this destination yet.");
   const total = subtotal + fee;
+  const region = destinationLabel(input.delivery);
 
   const provider = getActiveProvider();
   if (!provider.supports(input.payment.method)) throw new CheckoutError("This payment method isn't available right now.");
@@ -85,7 +88,7 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
     customer_name: input.customer.name,
     customer_phone: input.customer.phone,
     customer_email: input.customer.email,
-    delivery_region: input.delivery.region,
+    delivery_region: region,
     delivery_address: input.delivery.address,
     notes: input.delivery.notes,
     status: "pending",
@@ -100,7 +103,7 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
       name: input.customer.name,
       phone: input.customer.phone,
       email: input.customer.email,
-      region: input.delivery.region,
+      region,
       address: input.delivery.address,
     },
   });
@@ -112,7 +115,7 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
       currency: "TZS",
       method: input.payment.method,
       customer: { name: input.customer.name, phone: payPhone, email: input.customer.email },
-      billing: { region: input.delivery.region, address: input.delivery.address },
+      billing: { region, address: input.delivery.address },
       description: `EMA Agriculture order ${number}`,
       returnUrl: `${site.url}/checkout/success?order=${number}&t=${trackingToken}`,
       cancelUrl: `${site.url}/checkout?cancelled=${number}`,
@@ -142,6 +145,89 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
     await data.updateOrderStatus(order.id, "failed");
     throw new CheckoutError(e instanceof PaymentError ? e.userMessage : "We couldn't start the payment. Please try again.");
   }
+}
+
+/** "Morogoro" for Tanzania; "Nairobi, Kenya" abroad. */
+export function destinationLabel(d: { country: string; region: string; city: string }) {
+  return d.country === HOME_COUNTRY ? d.region : `${d.city}, ${countryName(d.country, "en")}`;
+}
+
+/**
+ * Record an order taken outside the website (phone, WhatsApp, walk-in, export).
+ * Catalogue items are priced from the database; custom lines use the price typed
+ * by the admin. No payment is initiated — the admin states how it was/will be paid.
+ */
+export async function createManualOrder(input: z.output<typeof manualOrderSchema>) {
+  const data = db();
+  const variantIds = input.items.flatMap((i) => (i.kind === "variant" ? [i.variantId] : []));
+  const variants = variantIds.length ? await data.getVariants([...new Set(variantIds)]) : [];
+
+  const items = input.items.map((item) => {
+    if (item.kind === "custom") {
+      return {
+        product_id: null,
+        variant_id: null,
+        product_name: item.name,
+        variant_label: item.label || "—",
+        unit_price: item.unitPrice,
+        quantity: item.quantity,
+        line_total: item.unitPrice * item.quantity,
+      };
+    }
+    const v = variants.find((x) => x.id === item.variantId);
+    if (!v) throw new CheckoutError("A selected product no longer exists. Refresh and try again.");
+    return {
+      product_id: v.product.id,
+      variant_id: v.id,
+      product_name: v.product.name,
+      variant_label: v.label,
+      unit_price: v.price,
+      quantity: item.quantity,
+      line_total: v.price * item.quantity,
+    };
+  });
+
+  const subtotal = items.reduce((n, i) => n + i.line_total, 0);
+  const fee = input.deliveryFee ?? shippingFee(await getShippingSettings(), input.delivery, subtotal);
+  if (fee === null) throw new CheckoutError("No shipping price is set for this destination — type a delivery fee.");
+  const region = destinationLabel(input.delivery);
+  const paid = input.status !== "pending";
+
+  const order = await data.createOrder({
+    number: orderNumber(),
+    tracking_token: randomBytes(16).toString("hex"),
+    customer_name: input.customer.name,
+    customer_phone: input.customer.phone,
+    customer_email: input.customer.email,
+    delivery_region: region,
+    delivery_address: input.delivery.address,
+    notes: input.delivery.notes,
+    status: input.status,
+    payment_method: input.payment.method,
+    payment_provider: "manual",
+    subtotal,
+    delivery_fee: fee,
+    total: subtotal + fee,
+    currency: "TZS",
+    channel: input.channel,
+    items,
+    customer: { name: input.customer.name, phone: input.customer.phone, email: input.customer.email, region, address: input.delivery.address },
+  });
+
+  // keep the books straight: a payment row, marked received if the order is already paid
+  await data.createPayment({
+    order_id: order.id,
+    provider: "manual",
+    method: input.payment.method,
+    reference: input.payment.reference || `MANUAL-${order.number}`,
+    amount: order.total,
+    currency: "TZS",
+    status: paid ? "succeeded" : "pending",
+    raw: { recordedBy: "admin", channel: input.channel },
+  });
+  if (input.commitStock && paid) await data.commitStock(order.id);
+  await notify({ type: "order.created", order });
+  return order;
 }
 
 async function markPaid(order: Order) {

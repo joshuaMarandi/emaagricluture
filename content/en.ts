@@ -9,10 +9,9 @@
 export const en = {
   editable: {
     hero: {
-      eyebrow: "Farming · Processing · Exporting",
+      eyebrow: "Organic · Farming · Processing · Exporting",
       title: "From the soil, with care.",
-      subtitle:
-        "EMA Agriculture farms, processes and exports quality African produce to the world.",
+      subtitle: "EMA Agriculture farms, processes and exports organic African produce — grown without synthetic chemicals, from our soil to the world.",
       primaryCta: "Shop Products",
       secondaryCta: "Explore Our Story",
     },
@@ -121,8 +120,7 @@ export const en = {
   meta: {
     title: "EMA Agriculture — Farming, Processing & Export from Tanzania",
     ogTitle: "EMA Agriculture — From the soil, with care.",
-    description:
-      "EMA Agriculture is a Tanzanian agribusiness that farms, processes, exports and imports quality African produce — avocados, cashew nuts, coffee, spices, tea, vanilla and more.",
+    description: "EMA Agriculture is a Tanzanian agribusiness that farms, processes and exports organic African produce — avocados, cashew nuts, coffee, spices, tea, vanilla and more, grown without synthetic chemicals.",
     tagline: "Nurturing Nature, Delivering Value",
     about: { title: "About us", description: "EMA Agriculture Ltd is a Tanzanian agribusiness producing and supplying high quality agricultural products to local and international markets." },
     services: { title: "Services — Farming, Processing, Exporting, Importing & Partnerships", description: "Integrated agribusiness services from Tanzania: farming, processing, exporting, importing and partnerships." },
@@ -196,7 +194,40 @@ export const en = {
     skip: "Skip 3D story",
     preparing: "Preparing the farm…",
     scroll: "Scroll",
+    introTitle: "Welcome to EMA Agriculture",
+    introBody: "We're preparing a 3D tour of our organic farm — it only takes a moment.",
+    introSkip: "Skip and enter the site",
+    introSteps: ["Preparing the soil…", "Planting organic seedlings…", "Starting the tractor…", "Ripening the avocados…", "Opening the pack-house…"],
     alts: ["EMA tractor cultivating a field", "Avocado harvest in the orchard", "EMA pack-house and delivery trucks", "Export routes from Tanzania", "EMA partnership network"],
+  },
+
+  organic: {
+    badge: "Organic",
+    tagline: "Grown organically — no synthetic chemicals, nothing added",
+    eyebrow: "Organic by nature",
+    title: "Pure, organic produce — the way nature made it.",
+    intro: "Everything we sell is grown organically on Tanzanian soil and processed without additives, so you taste the crop, not the chemistry.",
+    points: [
+      {
+        title: "No synthetic chemicals",
+        body: "No synthetic pesticides, herbicides or chemical fertilisers — crops are protected with natural, integrated methods.",
+      },
+      {
+        title: "Living, healthy soil",
+        body: "Compost, organic manure and crop rotation keep our soil fertile season after season.",
+      },
+      {
+        title: "Nothing added",
+        body: "No preservatives, colourings or artificial flavours — just the crop, cleaned, dried and packed.",
+      },
+      {
+        title: "Traceable to the farm",
+        body: "Every batch can be traced back to the farm and the harvest it came from.",
+      },
+    ],
+    productTitle: "Organically grown",
+    productBody: "Grown without synthetic chemicals and packed without additives — traceable to the farm it came from.",
+    learnMore: "How we farm",
   },
 
   home: {
@@ -464,6 +495,7 @@ export const en = {
     eyebrow: "EMA Shop",
     title: "From our farms to your table.",
     intro: "Processed and packed in Tanzania. Pay securely with mobile money or card — free delivery on orders over {amount}.",
+    introNoFree: "Processed and packed in Tanzania. Pay securely with mobile money or card.",
     noMatch: "No products match your filters.",
     tryAnother: "Try another search or category.",
     search: "Search products",
@@ -496,6 +528,7 @@ export const en = {
     add: "Add to cart",
     added: "Added to cart",
     freeDelivery: "Free delivery over {amount}",
+    deliveryTz: "Delivery across Tanzania",
     secure: "Secure mobile money & card",
     grown: "Grown & packed in Tanzania",
     about: "About this product",
@@ -531,6 +564,9 @@ export const en = {
     emailReceipt: "Email (for your receipt)",
     delivery: "2. Delivery",
     region: "Region",
+    country: "Country",
+    city: "City",
+    abroadNote: "We ship abroad too — the delivery price updates when you pick your country.",
     address: "Street, area / landmark",
     notes: "Delivery notes (optional)",
     notesPlaceholder: "e.g. call on arrival",

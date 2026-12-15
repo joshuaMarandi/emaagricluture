@@ -4,9 +4,9 @@ import type { Dictionary } from "./en";
 export const sw: Dictionary = {
   editable: {
     hero: {
-      eyebrow: "Kilimo · Usindikaji · Usafirishaji",
+      eyebrow: "Asilia · Kilimo · Usindikaji · Usafirishaji nje",
       title: "Kutoka udongoni, kwa uangalifu.",
-      subtitle: "EMA Agriculture inalima, inasindika na kusafirisha mazao bora ya Kiafrika kwenda duniani kote.",
+      subtitle: "EMA Agriculture hulima, husindika na kusafirisha nje mazao asilia ya Afrika — yaliyolimwa bila kemikali za viwandani, kutoka udongo wetu hadi duniani.",
       primaryCta: "Nunua Bidhaa",
       secondaryCta: "Gundua Safari Yetu",
     },
@@ -68,7 +68,7 @@ export const sw: Dictionary = {
   meta: {
     title: "EMA Agriculture — Kilimo, Usindikaji na Usafirishaji kutoka Tanzania",
     ogTitle: "EMA Agriculture — Kutoka udongoni, kwa uangalifu.",
-    description: "EMA Agriculture ni kampuni ya kilimo-biashara ya Tanzania inayolima, kusindika, kusafirisha na kuagiza mazao bora ya Kiafrika — parachichi, korosho, kahawa, viungo, chai, vanila na mengineyo.",
+    description: "EMA Agriculture ni kampuni ya kilimo-biashara ya Tanzania inayolima, kusindika na kusafirisha nje mazao asilia — parachichi, korosho, kahawa, viungo, chai, vanila na zaidi, yaliyolimwa bila kemikali za viwandani.",
     tagline: "Kutunza Asili, Kuleta Thamani",
     about: { title: "Kuhusu sisi", description: "EMA Agriculture Ltd ni kampuni ya kilimo-biashara ya Tanzania inayozalisha na kusambaza mazao bora ya kilimo kwa masoko ya ndani na ya kimataifa." },
     services: { title: "Huduma — Kilimo, Usindikaji, Usafirishaji, Uagizaji na Ubia", description: "Huduma jumuishi za kilimo-biashara kutoka Tanzania: kilimo, usindikaji, usafirishaji nje, uagizaji na ubia." },
@@ -142,7 +142,40 @@ export const sw: Dictionary = {
     skip: "Ruka safari ya 3D",
     preparing: "Tunaandaa shamba…",
     scroll: "Sogeza",
+    introTitle: "Karibu EMA Agriculture",
+    introBody: "Tunaandaa ziara ya 3D ya shamba letu la asilia — itachukua muda mfupi tu.",
+    introSkip: "Ruka uingie kwenye tovuti",
+    introSteps: ["Tunaandaa udongo…", "Tunapanda miche asilia…", "Tunawasha trekta…", "Parachichi zinaiva…", "Tunafungua kiwanda cha kufungashia…"],
     alts: ["Trekta la EMA likilima shamba", "Mavuno ya parachichi bustanini", "Kituo cha kufungasha cha EMA na malori ya usafirishaji", "Njia za usafirishaji kutoka Tanzania", "Mtandao wa ubia wa EMA"],
+  },
+
+  organic: {
+    badge: "Asilia",
+    tagline: "Yamelimwa kiasili — bila kemikali za viwandani, bila nyongeza",
+    eyebrow: "Asilia kwa asili",
+    title: "Mazao safi, asilia — kama yalivyoumbwa na asili.",
+    intro: "Kila tunachouza kimelimwa kiasili katika udongo wa Tanzania na kusindikwa bila nyongeza, ili uonje zao lenyewe, si kemikali.",
+    points: [
+      {
+        title: "Bila kemikali za viwandani",
+        body: "Hatutumii viuatilifu, viua magugu wala mbolea za kemikali — mazao yanalindwa kwa njia za asili.",
+      },
+      {
+        title: "Udongo hai na wenye afya",
+        body: "Mboji, samadi na mzunguko wa mazao huweka udongo wetu wenye rutuba msimu baada ya msimu.",
+      },
+      {
+        title: "Hakuna kilichoongezwa",
+        body: "Hakuna vihifadhi, rangi wala ladha bandia — ni zao tu, limesafishwa, kukaushwa na kufungashwa.",
+      },
+      {
+        title: "Linafuatiliwa hadi shambani",
+        body: "Kila kundi linaweza kufuatiliwa hadi shamba na mavuno lilikotoka.",
+      },
+    ],
+    productTitle: "Limelimwa kiasili",
+    productBody: "Limelimwa bila kemikali za viwandani na kufungashwa bila nyongeza — linafuatiliwa hadi shamba lilikotoka.",
+    learnMore: "Jinsi tunavyolima",
   },
 
   home: {
@@ -384,6 +417,7 @@ export const sw: Dictionary = {
     eyebrow: "Duka la EMA",
     title: "Kutoka mashambani kwetu hadi mezani kwako.",
     intro: "Zimesindikwa na kufungashwa Tanzania. Lipa kwa usalama kwa pesa ya simu au kadi — usafirishaji bure kwa oda zaidi ya {amount}.",
+    introNoFree: "Zimesindikwa na kufungashwa Tanzania. Lipa kwa usalama kwa pesa ya simu au kadi.",
     noMatch: "Hakuna bidhaa inayolingana na vichujio vyako.",
     tryAnother: "Jaribu utafutaji au kundi jingine.",
     search: "Tafuta bidhaa",
@@ -416,6 +450,7 @@ export const sw: Dictionary = {
     add: "Weka kikapuni",
     added: "Imewekwa kikapuni",
     freeDelivery: "Usafirishaji bure zaidi ya {amount}",
+    deliveryTz: "Tunasafirisha Tanzania nzima",
     secure: "Pesa ya simu na kadi kwa usalama",
     grown: "Imelimwa na kufungashwa Tanzania",
     about: "Kuhusu bidhaa hii",
@@ -451,6 +486,9 @@ export const sw: Dictionary = {
     emailReceipt: "Barua pepe (kwa risiti yako)",
     delivery: "2. Usafirishaji",
     region: "Mkoa",
+    country: "Nchi",
+    city: "Jiji",
+    abroadNote: "Tunasafirisha pia nje ya nchi — gharama ya usafirishaji inabadilika ukichagua nchi yako.",
     address: "Mtaa, eneo / alama maarufu",
     notes: "Maelezo ya usafirishaji (si lazima)",
     notesPlaceholder: "mfano piga simu ukifika",

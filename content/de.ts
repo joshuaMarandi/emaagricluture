@@ -4,9 +4,9 @@ import type { Dictionary } from "./en";
 export const de: Dictionary = {
   editable: {
     hero: {
-      eyebrow: "Anbau · Verarbeitung · Export",
+      eyebrow: "Bio · Anbau · Verarbeitung · Export",
       title: "Aus dem Boden, mit Sorgfalt.",
-      subtitle: "EMA Agriculture baut hochwertige afrikanische Erzeugnisse an, verarbeitet sie und exportiert sie in die ganze Welt.",
+      subtitle: "EMA Agriculture baut afrikanische Bio-Erzeugnisse an, verarbeitet und exportiert sie — ohne synthetische Chemikalien angebaut, von unserem Boden in die Welt.",
       primaryCta: "Produkte kaufen",
       secondaryCta: "Unsere Geschichte",
     },
@@ -68,7 +68,7 @@ export const de: Dictionary = {
   meta: {
     title: "EMA Agriculture – Anbau, Verarbeitung und Export aus Tansania",
     ogTitle: "EMA Agriculture – Aus dem Boden, mit Sorgfalt.",
-    description: "EMA Agriculture ist ein tansanisches Agrarunternehmen, das hochwertige afrikanische Erzeugnisse anbaut, verarbeitet, exportiert und importiert – Avocados, Cashewnüsse, Kaffee, Gewürze, Tee, Vanille und mehr.",
+    description: "EMA Agriculture ist ein tansanisches Agrarunternehmen, das Bio-Erzeugnisse anbaut, verarbeitet und exportiert — Avocados, Cashewkerne, Kaffee, Gewürze, Tee, Vanille und mehr, ohne synthetische Chemikalien angebaut.",
     tagline: "Die Natur pflegen, Werte schaffen",
     about: { title: "Über uns", description: "EMA Agriculture Ltd ist ein tansanisches Agrarunternehmen, das hochwertige landwirtschaftliche Produkte für lokale und internationale Märkte erzeugt und liefert." },
     services: { title: "Leistungen – Anbau, Verarbeitung, Export, Import und Partnerschaften", description: "Integrierte Agrardienstleistungen aus Tansania: Anbau, Verarbeitung, Export, Import und Partnerschaften." },
@@ -142,7 +142,40 @@ export const de: Dictionary = {
     skip: "3D-Geschichte überspringen",
     preparing: "Die Farm wird vorbereitet…",
     scroll: "Scrollen",
+    introTitle: "Willkommen bei EMA Agriculture",
+    introBody: "Wir bereiten eine 3D-Tour über unseren Bio-Hof vor — das dauert nur einen Moment.",
+    introSkip: "Überspringen und zur Website",
+    introSteps: ["Der Boden wird vorbereitet…", "Bio-Setzlinge werden gepflanzt…", "Der Traktor startet…", "Die Avocados reifen…", "Das Packhaus öffnet…"],
     alts: ["EMA-Traktor bei der Feldarbeit", "Avocadoernte im Obstgarten", "EMA-Packhaus und Lieferwagen", "Exportrouten aus Tansania", "EMA-Partnernetzwerk"],
+  },
+
+  organic: {
+    badge: "Bio",
+    tagline: "Ökologisch angebaut — ohne synthetische Chemie, ohne Zusätze",
+    eyebrow: "Von Natur aus bio",
+    title: "Reine Bio-Erzeugnisse — so, wie die Natur sie schuf.",
+    intro: "Alles, was wir verkaufen, wird ökologisch auf tansanischem Boden angebaut und ohne Zusätze verarbeitet — Sie schmecken die Ernte, nicht die Chemie.",
+    points: [
+      {
+        title: "Keine synthetische Chemie",
+        body: "Keine synthetischen Pestizide, Herbizide oder Kunstdünger — die Pflanzen werden mit natürlichen, integrierten Methoden geschützt.",
+      },
+      {
+        title: "Lebendiger, gesunder Boden",
+        body: "Kompost, organischer Dünger und Fruchtfolge halten unseren Boden Saison für Saison fruchtbar.",
+      },
+      {
+        title: "Nichts zugesetzt",
+        body: "Keine Konservierungsstoffe, Farbstoffe oder künstlichen Aromen — nur die Ernte, gereinigt, getrocknet und verpackt.",
+      },
+      {
+        title: "Rückverfolgbar bis zum Hof",
+        body: "Jede Charge lässt sich bis zum Hof und zur Ernte zurückverfolgen, aus der sie stammt.",
+      },
+    ],
+    productTitle: "Ökologisch angebaut",
+    productBody: "Ohne synthetische Chemikalien angebaut und ohne Zusätze verpackt — rückverfolgbar bis zum Ursprungshof.",
+    learnMore: "Wie wir anbauen",
   },
 
   home: {
@@ -384,6 +417,7 @@ export const de: Dictionary = {
     eyebrow: "EMA Shop",
     title: "Von unseren Farmen auf Ihren Tisch.",
     intro: "In Tansania verarbeitet und verpackt. Bezahlen Sie sicher per Mobile Money oder Karte – kostenlose Lieferung ab {amount}.",
+    introNoFree: "In Tansania verarbeitet und verpackt. Sicher bezahlen per Mobile Money oder Karte.",
     noMatch: "Keine Produkte entsprechen Ihren Filtern.",
     tryAnother: "Versuchen Sie eine andere Suche oder Kategorie.",
     search: "Produkte suchen",
@@ -416,6 +450,7 @@ export const de: Dictionary = {
     add: "In den Warenkorb",
     added: "Zum Warenkorb hinzugefügt",
     freeDelivery: "Kostenlose Lieferung ab {amount}",
+    deliveryTz: "Lieferung in ganz Tansania",
     secure: "Sicher mit Mobile Money & Karte",
     grown: "Angebaut & verpackt in Tansania",
     about: "Über dieses Produkt",
@@ -451,6 +486,9 @@ export const de: Dictionary = {
     emailReceipt: "E-Mail (für Ihre Quittung)",
     delivery: "2. Lieferung",
     region: "Region",
+    country: "Land",
+    city: "Stadt",
+    abroadNote: "Wir liefern auch ins Ausland — der Versandpreis passt sich an, sobald Sie Ihr Land wählen.",
     address: "Straße, Gegend / Orientierungspunkt",
     notes: "Lieferhinweise (optional)",
     notesPlaceholder: "z. B. bei Ankunft anrufen",

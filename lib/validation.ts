@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PAYMENT_METHODS } from "@/lib/data/types";
+import { ALL_PAYMENT_METHODS, ORDER_CHANNELS, ORDER_STATUSES, PAYMENT_METHODS } from "@/lib/data/types";
 import { TZ_REGIONS } from "@/lib/delivery";
 
 const phone = z
@@ -32,6 +32,29 @@ export const tzMobile = z
   .transform((v) => v.replace(/[\s-]/g, ""))
   .refine((v) => /^(\+?255|0)?[67]\d{8}$/.test(v), "Enter a Tanzanian mobile number, e.g. 0754 123 456");
 
+/** Delivery destination: a Tanzanian region, or a city in another country (ISO code). */
+const delivery = () =>
+  z.object({
+    country: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{2}$/, "Please choose a country")
+      .default("TZ"),
+    region: z.string().trim().max(80).optional().default(""),
+    city: z.string().trim().max(120).optional().default(""),
+    address: text(400).min(5, "Please enter a delivery address"),
+    notes: optionalText(500),
+  });
+
+function refineDestination(d: { country: string; region: string; city: string }, ctx: z.RefinementCtx) {
+  if (d.country === "TZ") {
+    if (!(TZ_REGIONS as readonly string[]).includes(d.region)) ctx.addIssue({ code: "custom", path: ["delivery", "region"], message: "Please choose a region" });
+  } else if (d.city.length < 2) {
+    ctx.addIssue({ code: "custom", path: ["delivery", "city"], message: "Please enter the city" });
+  }
+}
+
 export const checkoutSchema = z
   .object({
     items: z
@@ -39,15 +62,12 @@ export const checkoutSchema = z
       .min(1, "Your cart is empty")
       .max(50),
     customer: z.object({ name, phone, email: optionalEmail }),
-    delivery: z.object({
-      region: z.enum(TZ_REGIONS, { error: "Please choose a region" }),
-      address: text(400).min(5, "Please enter a delivery address"),
-      notes: optionalText(500),
-    }),
+    delivery: delivery(),
     payment: z.object({ method: z.enum(PAYMENT_METHODS), phone: z.string().optional() }),
     website: honeypot,
   })
   .superRefine((v, ctx) => {
+    refineDestination(v.delivery, ctx);
     if (v.payment.method !== "card") {
       const r = tzMobile.safeParse(v.payment.phone || v.customer.phone);
       if (!r.success) ctx.addIssue({ code: "custom", path: ["payment", "phone"], message: r.error.issues[0].message });
@@ -130,3 +150,34 @@ export const trackSchema = z.object({
     .regex(/^EMA-[A-Z0-9]{6,10}$/, "Order numbers look like EMA-7K3P9Q"),
   phone: z.string().trim().min(6, "Enter the phone number used at checkout").max(20),
 });
+
+/** An order the team records by hand in the admin (phone, WhatsApp, walk-in, export…). */
+export const manualOrderSchema = z
+  .object({
+    channel: z.enum(ORDER_CHANNELS).exclude(["website"]),
+    customer: z.object({ name, phone, email: optionalEmail }),
+    delivery: delivery(),
+    items: z
+      .array(
+        z.union([
+          z.object({ kind: z.literal("variant"), variantId: z.string().min(1).max(64), quantity: z.coerce.number().int().min(1).max(100_000) }),
+          z.object({
+            kind: z.literal("custom"),
+            name: z.string().trim().min(2, "Name the item").max(160),
+            label: z.string().trim().max(80).optional().default(""),
+            unitPrice: z.coerce.number().int().min(0).max(10_000_000_000),
+            quantity: z.coerce.number().int().min(1).max(100_000),
+          }),
+        ]),
+      )
+      .min(1, "Add at least one item")
+      .max(100),
+    /** null = use the price from Settings → Shipping */
+    deliveryFee: z.coerce.number().int().min(0).max(1_000_000_000).nullable(),
+    payment: z.object({ method: z.enum(ALL_PAYMENT_METHODS), reference: optionalText(120) }),
+    status: z.enum(ORDER_STATUSES).extract(["pending", "paid", "processing", "shipped", "delivered"]),
+    /** take the items out of stock (paid/fulfilled orders) */
+    commitStock: z.boolean().default(true),
+  })
+  .superRefine((v, ctx) => refineDestination(v.delivery, ctx));
+export type ManualOrderInput = z.input<typeof manualOrderSchema>;

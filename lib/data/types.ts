@@ -40,8 +40,16 @@ export type ProductWithDetails = Product & {
 export const ORDER_STATUSES = ["pending", "paid", "processing", "shipped", "delivered", "cancelled", "failed"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+/** Methods customers can pick at online checkout. */
 export const PAYMENT_METHODS = ["mpesa", "tigopesa", "airtelmoney", "halopesa", "card"] as const;
-export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+/** Extra methods for orders the team records by hand (paid outside the website). */
+export const OFFLINE_PAYMENT_METHODS = ["cash", "bank_transfer"] as const;
+export const ALL_PAYMENT_METHODS = [...PAYMENT_METHODS, ...OFFLINE_PAYMENT_METHODS] as const;
+export type PaymentMethod = (typeof ALL_PAYMENT_METHODS)[number];
+
+/** Where an order came from. Website orders leave this unset (database default). */
+export const ORDER_CHANNELS = ["website", "phone", "whatsapp", "walk_in", "email", "export", "other"] as const;
+export type OrderChannel = (typeof ORDER_CHANNELS)[number];
 
 export type Customer = {
   id: string;
@@ -71,6 +79,8 @@ export type Order = {
   delivery_fee: number;
   total: number;
   currency: string;
+  /** Added by migration 20261215000000; absent on older rows/databases. */
+  channel?: OrderChannel | null;
   created_at: string;
   updated_at: string;
 };

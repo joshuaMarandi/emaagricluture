@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "@/components/i18n/Link";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowRight, ChevronsDown } from "lucide-react";
@@ -13,6 +13,7 @@ import { detectTier } from "@/components/3d/quality";
 import { getLenis } from "@/components/layout/SmoothScroll";
 import { cn } from "@/lib/format";
 import type { EditableContent } from "@/content/en";
+import { StoryIntro } from "./StoryIntro";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -35,6 +36,28 @@ export function HeroStory({ hero, story }: Props) {
   const [loadCanvas, setLoadCanvas] = useState(false);
   const [inView, setInView] = useState(true);
   const { t, lang } = useI18n();
+
+  // welcome screen while the 3D loads (see StoryIntro). Starts visible in the
+  // server HTML; on client-side navigation it is skipped if the 3D is already up.
+  const [introOpen, setIntroOpen] = useState(() => !useStoryUI.getState().ready);
+  const [introMinDone, setIntroMinDone] = useState(false);
+  useEffect(() => {
+    let seen = false;
+    try {
+      seen = sessionStorage.getItem("ema-intro") === "1";
+      sessionStorage.setItem("ema-intro", "1");
+    } catch {}
+    // first visit: show the intro long enough to read; never longer than 20 s
+    const min = window.setTimeout(() => setIntroMinDone(true), seen ? 0 : 1400);
+    const max = window.setTimeout(() => setIntroOpen(false), 20000);
+    return () => {
+      window.clearTimeout(min);
+      window.clearTimeout(max);
+    };
+  }, []);
+  useMotionValueEvent(progress, "change", (v) => {
+    if (v > 0.02) setIntroOpen(false);
+  });
 
   // 1. pick a quality tier on the client
   useEffect(() => {
@@ -106,6 +129,7 @@ export function HeroStory({ hero, story }: Props) {
   };
 
   const fallback = tierKnown && tier === "low";
+  const introVisible = introOpen && !fallback && !(ready && introMinDone);
 
   return (
     <section
@@ -128,6 +152,8 @@ export function HeroStory({ hero, story }: Props) {
             <StoryCanvas active={inView} onReady={() => useStoryUI.getState().setReady(true)} />
           </div>
         )}
+
+        <StoryIntro visible={introVisible} progress={loadProgress} onSkip={() => setIntroOpen(false)} />
 
         {/* legibility scrims */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_75%_at_0%_50%,rgba(255,252,243,0.85)_0%,rgba(255,252,243,0.35)_42%,rgba(255,252,243,0)_64%)] max-md:hidden" />
@@ -178,7 +204,7 @@ export function HeroStory({ hero, story }: Props) {
           <button type="button" onClick={skip} className="btn btn-ghost !min-h-10 !px-4 text-xs">
             <ChevronsDown className="size-4" aria-hidden /> {t.hero.skip}
           </button>
-          {!fallback && !ready && loadCanvas && (
+          {!fallback && !ready && loadCanvas && !introVisible && (
             <div className="glass flex items-center gap-3 rounded-full px-4 py-2 text-xs font-medium text-forest-deep" role="status" aria-live="polite">
               <span>{t.hero.preparing}</span>
               <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-leaf-100">

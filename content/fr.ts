@@ -4,9 +4,9 @@ import type { Dictionary } from "./en";
 export const fr: Dictionary = {
   editable: {
     hero: {
-      eyebrow: "Agriculture · Transformation · Exportation",
+      eyebrow: "Bio · Culture · Transformation · Export",
       title: "De la terre, avec soin.",
-      subtitle: "EMA Agriculture cultive, transforme et exporte des produits africains de qualité vers le monde entier.",
+      subtitle: "EMA Agriculture cultive, transforme et exporte des produits africains biologiques — cultivés sans produits chimiques de synthèse, de notre sol au monde entier.",
       primaryCta: "Acheter nos produits",
       secondaryCta: "Découvrir notre histoire",
     },
@@ -68,7 +68,7 @@ export const fr: Dictionary = {
   meta: {
     title: "EMA Agriculture — Agriculture, transformation et exportation depuis la Tanzanie",
     ogTitle: "EMA Agriculture — De la terre, avec soin.",
-    description: "EMA Agriculture est une entreprise agroalimentaire tanzanienne qui cultive, transforme, exporte et importe des produits africains de qualité — avocats, noix de cajou, café, épices, thé, vanille et plus encore.",
+    description: "EMA Agriculture est une entreprise agroalimentaire tanzanienne qui cultive, transforme et exporte des produits biologiques — avocats, noix de cajou, café, épices, thé, vanille et plus, cultivés sans produits chimiques de synthèse.",
     tagline: "Prendre soin de la nature, créer de la valeur",
     about: { title: "À propos", description: "EMA Agriculture Ltd est une entreprise agroalimentaire tanzanienne qui produit et fournit des produits agricoles de haute qualité aux marchés locaux et internationaux." },
     services: { title: "Services — Agriculture, transformation, exportation, importation et partenariats", description: "Services agroalimentaires intégrés depuis la Tanzanie : agriculture, transformation, exportation, importation et partenariats." },
@@ -142,7 +142,40 @@ export const fr: Dictionary = {
     skip: "Passer l'histoire 3D",
     preparing: "Préparation de la ferme…",
     scroll: "Défiler",
+    introTitle: "Bienvenue chez EMA Agriculture",
+    introBody: "Nous préparons une visite 3D de notre ferme biologique — cela ne prend qu’un instant.",
+    introSkip: "Passer et entrer sur le site",
+    introSteps: ["Préparation du sol…", "Plantation de jeunes plants bio…", "Démarrage du tracteur…", "Les avocats mûrissent…", "Ouverture de la station de conditionnement…"],
     alts: ["Tracteur EMA labourant un champ", "Récolte d'avocats dans le verger", "Station de conditionnement EMA et camions de livraison", "Routes d'exportation depuis la Tanzanie", "Réseau de partenaires EMA"],
+  },
+
+  organic: {
+    badge: "Bio",
+    tagline: "Cultivé biologiquement — sans chimie de synthèse, sans additifs",
+    eyebrow: "Bio par nature",
+    title: "Des produits purs et bio — tels que la nature les a faits.",
+    intro: "Tout ce que nous vendons est cultivé de façon biologique sur le sol tanzanien et transformé sans additifs : vous goûtez la récolte, pas la chimie.",
+    points: [
+      {
+        title: "Aucune chimie de synthèse",
+        body: "Ni pesticides, ni herbicides, ni engrais chimiques de synthèse — les cultures sont protégées par des méthodes naturelles et intégrées.",
+      },
+      {
+        title: "Un sol vivant et sain",
+        body: "Compost, fumier organique et rotation des cultures gardent notre sol fertile saison après saison.",
+      },
+      {
+        title: "Rien d’ajouté",
+        body: "Ni conservateurs, ni colorants, ni arômes artificiels — seulement la récolte, nettoyée, séchée et emballée.",
+      },
+      {
+        title: "Traçable jusqu’à la ferme",
+        body: "Chaque lot peut être retracé jusqu’à la ferme et la récolte dont il provient.",
+      },
+    ],
+    productTitle: "Cultivé en bio",
+    productBody: "Cultivé sans produits chimiques de synthèse et emballé sans additifs — traçable jusqu’à sa ferme d’origine.",
+    learnMore: "Notre façon de cultiver",
   },
 
   home: {
@@ -384,6 +417,7 @@ export const fr: Dictionary = {
     eyebrow: "Boutique EMA",
     title: "De nos fermes à votre table.",
     intro: "Transformés et emballés en Tanzanie. Payez en toute sécurité par mobile money ou carte — livraison gratuite dès {amount} d'achat.",
+    introNoFree: "Transformés et conditionnés en Tanzanie. Payez en toute sécurité par mobile money ou carte.",
     noMatch: "Aucun produit ne correspond à vos filtres.",
     tryAnother: "Essayez une autre recherche ou catégorie.",
     search: "Rechercher des produits",
@@ -416,6 +450,7 @@ export const fr: Dictionary = {
     add: "Ajouter au panier",
     added: "Ajouté au panier",
     freeDelivery: "Livraison gratuite dès {amount}",
+    deliveryTz: "Livraison dans toute la Tanzanie",
     secure: "Mobile money et carte sécurisés",
     grown: "Cultivé et emballé en Tanzanie",
     about: "À propos de ce produit",
@@ -451,6 +486,9 @@ export const fr: Dictionary = {
     emailReceipt: "E-mail (pour votre reçu)",
     delivery: "2. Livraison",
     region: "Région",
+    country: "Pays",
+    city: "Ville",
+    abroadNote: "Nous livrons aussi à l’international — les frais de livraison s’actualisent selon votre pays.",
     address: "Rue, quartier / repère",
     notes: "Instructions de livraison (facultatif)",
     notesPlaceholder: "ex. appeler à l'arrivée",

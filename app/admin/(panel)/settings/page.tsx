@@ -4,11 +4,14 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { Card } from "@/components/admin/ui";
 import { RoleForm } from "@/components/admin/RoleForm";
 import { site } from "@/lib/site";
+import { ShippingForm } from "@/components/admin/ShippingForm";
+import { getShippingSettings } from "@/lib/shipping-store";
 
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const me = await requireAdmin();
+  const shipping = await getShippingSettings();
   const provider = (process.env.PAYMENT_PROVIDER || "mock").toLowerCase();
   const rows: Array<[string, string, boolean]> = [
     ["Data store", db().name === "supabase" ? "Supabase" : "Local JSON file (development only)", db().name === "supabase"],
@@ -21,6 +24,9 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-4xl text-forest-deep">Settings</h1>
+      <Card title="Shipping prices">
+        <ShippingForm settings={shipping} />
+      </Card>
       <Card title="System status">
         <dl className="divide-y divide-line text-sm">
           {rows.map(([k, v, ok]) => (

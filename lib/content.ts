@@ -14,7 +14,9 @@ export async function getSiteContent(lang: Locale = "en"): Promise<EditableConte
   if (lang !== "en") return defaults;
   try {
     const overrides = await getContentOverrides();
-    return { ...defaults, ...(overrides as Partial<EditableContent>) };
+    // only keys that belong to the editable copy (the table also holds settings, e.g. "shipping")
+    const picked = Object.fromEntries(Object.entries(overrides).filter(([k]) => k in defaults));
+    return { ...defaults, ...(picked as Partial<EditableContent>) };
   } catch {
     return defaults;
   }

@@ -2,14 +2,15 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "@/components/i18n/Link";
 import { notFound } from "next/navigation";
-import { ChevronLeft, Leaf, MapPin, ShieldCheck, Truck } from "lucide-react";
+import { ChevronLeft, Leaf, MapPin, ShieldCheck, Truck, Sprout } from "lucide-react";
 import { db } from "@/lib/data";
 import { AddToCart } from "@/components/shop/AddToCart";
 import { ProductArt } from "@/components/shop/ProductArt";
+import { OrganicBadge } from "@/components/shop/OrganicBadge";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { productJsonLd } from "@/lib/seo";
-import { FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
+import { getShippingSettings } from "@/lib/shipping-store";
 import { fmt, getDictionary, langOf } from "@/lib/i18n";
 import { Price } from "@/components/i18n/I18nProvider";
 import { rich } from "@/components/i18n/T";
@@ -29,11 +30,14 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/shop/[slug
 
 export default async function ProductPage({ params }: PageProps<"/[lang]/shop/[slug]">) {
   const { slug } = await params;
-  const t = getDictionary(await langOf(params)).product;
+  const dict = getDictionary(await langOf(params));
+  const t = dict.product;
+  const organic = dict.organic;
   const product = await db().getProductBySlug(slug);
   if (!product) notFound();
   const related = (await db().listProducts({ category: product.category?.slug })).filter((p) => p.id !== product.id).slice(0, 4);
   const minPrice = Math.min(...product.variants.map((v) => v.price));
+  const { freeThreshold } = await getShippingSettings();
 
   return (
     <>
@@ -80,7 +84,10 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/shop/[s
               )}
             </Reveal>
             <Reveal delay={0.1}>
-              {product.category && <p className="eyebrow">{product.category.name}</p>}
+              <div className="flex flex-wrap items-center gap-3">
+                {product.category && <p className="eyebrow">{product.category.name}</p>}
+                <OrganicBadge label={organic.badge} />
+              </div>
               <h1 className="display mt-3 text-4xl sm:text-5xl">{product.name}</h1>
               {product.origin && (
                 <p className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted">
@@ -88,12 +95,19 @@ export default async function ProductPage({ params }: PageProps<"/[lang]/shop/[s
                 </p>
               )}
               <p className="mt-5 text-lg leading-relaxed text-ink/80">{product.short_description}</p>
+              <div className="mt-6 flex gap-3 rounded-2xl border border-leaf-200 bg-leaf-50 p-4">
+                <Sprout className="mt-0.5 size-5 shrink-0 text-leaf-700" aria-hidden />
+                <div>
+                  <p className="font-semibold text-forest-deep">{organic.productTitle}</p>
+                  <p className="mt-0.5 text-sm leading-relaxed text-ink/75">{organic.productBody}</p>
+                </div>
+              </div>
               <div className="mt-8">
                 <AddToCart product={product} />
               </div>
               <ul className="mt-8 grid gap-3 border-t border-line pt-6 text-sm sm:grid-cols-3">
                 <li className="flex items-center gap-2">
-                  <Truck className="size-5 shrink-0 text-leaf-600" aria-hidden /> <span>{rich(t.freeDelivery, { amount: <Price tzs={FREE_DELIVERY_THRESHOLD} /> })}</span>
+                  <Truck className="size-5 shrink-0 text-leaf-600" aria-hidden /> <span>{freeThreshold > 0 ? rich(t.freeDelivery, { amount: <Price tzs={freeThreshold} /> }) : t.deliveryTz}</span>
                 </li>
                 <li className="flex items-center gap-2">
                   <ShieldCheck className="size-5 shrink-0 text-leaf-600" aria-hidden /> {t.secure}

@@ -4,7 +4,8 @@ import { PageHero } from "@/components/ui/PageHero";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ShopFilters } from "@/components/shop/ShopFilters";
 import { db, safeRead } from "@/lib/data";
-import { FREE_DELIVERY_THRESHOLD } from "@/lib/delivery";
+import { getShippingSettings } from "@/lib/shipping-store";
+import { OrganicBadge } from "@/components/shop/OrganicBadge";
 import { getDictionary, langOf } from "@/lib/i18n";
 import { Price } from "@/components/i18n/I18nProvider";
 import { rich } from "@/components/i18n/T";
@@ -17,8 +18,10 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/shop">): P
 type SP = { category?: string; q?: string; min?: string; max?: string; sort?: string };
 
 export default async function ShopPage({ params, searchParams }: PageProps<"/[lang]/shop">) {
-  const t = getDictionary(await langOf(params)).shop;
+  const dict = getDictionary(await langOf(params));
+  const t = dict.shop;
   const sp = (await searchParams) as SP;
+  const { freeThreshold } = await getShippingSettings();
   const num = (v?: string) => (v && /^\d+$/.test(v) ? Number(v) : undefined);
   const sort = (["featured", "price-asc", "price-desc", "newest"] as const).find((s) => s === sp.sort) ?? "featured";
   const [categories, products] = await Promise.all([
@@ -31,7 +34,12 @@ export default async function ShopPage({ params, searchParams }: PageProps<"/[la
       <PageHero
         eyebrow={t.eyebrow}
         title={t.title}
-        intro={rich(t.intro, { amount: <Price tzs={FREE_DELIVERY_THRESHOLD} /> })}
+        intro={
+          <>
+            <OrganicBadge label={dict.organic.tagline} className="mb-4" />
+            <span className="block">{freeThreshold > 0 ? rich(t.intro, { amount: <Price tzs={freeThreshold} /> }) : t.introNoFree}</span>
+          </>
+        }
       />
       <section className="pb-[var(--ema-section-y)]">
         <div className="container-ema">
