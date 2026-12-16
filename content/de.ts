@@ -142,10 +142,8 @@ export const de: Dictionary = {
     skip: "3D-Geschichte überspringen",
     preparing: "Die Farm wird vorbereitet…",
     scroll: "Scrollen",
-    introTitle: "Willkommen bei EMA Agriculture",
-    introBody: "Wir bereiten eine 3D-Tour über unseren Bio-Hof vor — das dauert nur einen Moment.",
-    introSkip: "Überspringen und zur Website",
-    introSteps: ["Der Boden wird vorbereitet…", "Bio-Setzlinge werden gepflanzt…", "Der Traktor startet…", "Die Avocados reifen…", "Das Packhaus öffnet…"],
+    introTitle: "Wir verkaufen 100 % Bio-Produkte, natürlich angebaut in Tansania.",
+    introBody: "Bitte warten Sie einen Moment, die 3D-Tour wird geladen…",
     alts: ["EMA-Traktor bei der Feldarbeit", "Avocadoernte im Obstgarten", "EMA-Packhaus und Lieferwagen", "Exportrouten aus Tansania", "EMA-Partnernetzwerk"],
   },
 

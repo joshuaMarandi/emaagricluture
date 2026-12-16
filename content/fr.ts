@@ -142,10 +142,8 @@ export const fr: Dictionary = {
     skip: "Passer l'histoire 3D",
     preparing: "Préparation de la ferme…",
     scroll: "Défiler",
-    introTitle: "Bienvenue chez EMA Agriculture",
-    introBody: "Nous préparons une visite 3D de notre ferme biologique — cela ne prend qu’un instant.",
-    introSkip: "Passer et entrer sur le site",
-    introSteps: ["Préparation du sol…", "Plantation de jeunes plants bio…", "Démarrage du tracteur…", "Les avocats mûrissent…", "Ouverture de la station de conditionnement…"],
+    introTitle: "Nous vendons des produits 100 % bio, cultivés naturellement en Tanzanie.",
+    introBody: "Veuillez patienter, la visite 3D se charge…",
     alts: ["Tracteur EMA labourant un champ", "Récolte d'avocats dans le verger", "Station de conditionnement EMA et camions de livraison", "Routes d'exportation depuis la Tanzanie", "Réseau de partenaires EMA"],
   },
 

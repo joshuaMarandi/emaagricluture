@@ -194,10 +194,8 @@ export const en = {
     skip: "Skip 3D story",
     preparing: "Preparing the farm…",
     scroll: "Scroll",
-    introTitle: "Welcome to EMA Agriculture",
-    introBody: "We're preparing a 3D tour of our organic farm — it only takes a moment.",
-    introSkip: "Skip and enter the site",
-    introSteps: ["Preparing the soil…", "Planting organic seedlings…", "Starting the tractor…", "Ripening the avocados…", "Opening the pack-house…"],
+    introTitle: "We sell 100% organic products, grown naturally in Tanzania.",
+    introBody: "Please wait a moment while the 3D tour loads…",
     alts: ["EMA tractor cultivating a field", "Avocado harvest in the orchard", "EMA pack-house and delivery trucks", "Export routes from Tanzania", "EMA partnership network"],
   },
 

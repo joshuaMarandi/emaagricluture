@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import Link from "@/components/i18n/Link";
 import { useI18n } from "@/components/i18n/I18nProvider";
 import { useEffect, useRef, useState } from "react";
-import { motion, useMotionValue, useMotionValueEvent, useTransform, type MotionValue } from "framer-motion";
+import { motion, useMotionValue, useTransform, type MotionValue } from "framer-motion";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown, ArrowRight, ChevronsDown } from "lucide-react";
@@ -37,27 +37,19 @@ export function HeroStory({ hero, story }: Props) {
   const [inView, setInView] = useState(true);
   const { t, lang } = useI18n();
 
-  // welcome screen while the 3D loads (see StoryIntro). Starts visible in the
-  // server HTML; on client-side navigation it is skipped if the 3D is already up.
-  const [introOpen, setIntroOpen] = useState(() => !useStoryUI.getState().ready);
-  const [introMinDone, setIntroMinDone] = useState(false);
+  // loading cover (StoryIntro): visible until the 3D has rendered, scrolling locked meanwhile
+  const [revealed, setRevealed] = useState(() => useStoryUI.getState().ready);
+  const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
-    let seen = false;
-    try {
-      seen = sessionStorage.getItem("ema-intro") === "1";
-      sessionStorage.setItem("ema-intro", "1");
-    } catch {}
-    // first visit: show the intro long enough to read; never longer than 20 s
-    const min = window.setTimeout(() => setIntroMinDone(true), seen ? 0 : 1400);
-    const max = window.setTimeout(() => setIntroOpen(false), 20000);
-    return () => {
-      window.clearTimeout(min);
-      window.clearTimeout(max);
-    };
+    const id = window.setTimeout(() => setTimedOut(true), 25000); // safety net only
+    return () => window.clearTimeout(id);
   }, []);
-  useMotionValueEvent(progress, "change", (v) => {
-    if (v > 0.02) setIntroOpen(false);
-  });
+  useEffect(() => {
+    if (!ready) return;
+    // give the scene a moment to finish its first frames under the cover, then fade
+    const id = window.setTimeout(() => setRevealed(true), 700);
+    return () => window.clearTimeout(id);
+  }, [ready]);
 
   // 1. pick a quality tier on the client
   useEffect(() => {
@@ -129,7 +121,31 @@ export function HeroStory({ hero, story }: Props) {
   };
 
   const fallback = tierKnown && tier === "low";
-  const introVisible = introOpen && !fallback && !(ready && introMinDone);
+  const introVisible = !revealed && !timedOut && !fallback;
+
+  useEffect(() => {
+    if (!introVisible) return;
+    window.scrollTo(0, 0);
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = "hidden";
+    const block = (e: Event) => e.preventDefault();
+    const keys = (e: KeyboardEvent) => {
+      if ([" ", "PageDown", "PageUp", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) e.preventDefault();
+    };
+    window.addEventListener("wheel", block, { passive: false, capture: true });
+    window.addEventListener("touchmove", block, { passive: false, capture: true });
+    window.addEventListener("keydown", keys, { capture: true });
+    const raf = requestAnimationFrame(() => getLenis()?.stop());
+    return () => {
+      cancelAnimationFrame(raf);
+      html.style.overflow = prev;
+      window.removeEventListener("wheel", block, { capture: true });
+      window.removeEventListener("touchmove", block, { capture: true });
+      window.removeEventListener("keydown", keys, { capture: true });
+      getLenis()?.start();
+    };
+  }, [introVisible]);
 
   return (
     <section
@@ -153,7 +169,7 @@ export function HeroStory({ hero, story }: Props) {
           </div>
         )}
 
-        <StoryIntro visible={introVisible} progress={loadProgress} onSkip={() => setIntroOpen(false)} />
+        <StoryIntro visible={introVisible} progress={loadProgress} />
 
         {/* legibility scrims */}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_75%_at_0%_50%,rgba(255,252,243,0.85)_0%,rgba(255,252,243,0.35)_42%,rgba(255,252,243,0)_64%)] max-md:hidden" />

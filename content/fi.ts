@@ -142,10 +142,8 @@ export const fi: Dictionary = {
     skip: "Ohita 3D-tarina",
     preparing: "Valmistellaan tilaa…",
     scroll: "Vieritä",
-    introTitle: "Tervetuloa EMA Agricultureen",
-    introBody: "Valmistelemme 3D-kierrosta luomutilallamme — se vie vain hetken.",
-    introSkip: "Ohita ja siirry sivustolle",
-    introSteps: ["Valmistellaan maaperää…", "Istutetaan luomutaimia…", "Käynnistetään traktori…", "Avokadot kypsyvät…", "Avataan pakkaamo…"],
+    introTitle: "Myymme 100 % luomutuotteita, luonnollisesti kasvatettuja Tansaniassa.",
+    introBody: "Odota hetki, 3D-kierros latautuu…",
     alts: ["EMAn traktori muokkaa peltoa", "Avokadosato hedelmätarhassa", "EMAn pakkaamo ja jakeluautot", "Vientireitit Tansaniasta", "EMAn kumppaniverkosto"],
   },
 

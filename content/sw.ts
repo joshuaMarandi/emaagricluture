@@ -142,10 +142,8 @@ export const sw: Dictionary = {
     skip: "Ruka safari ya 3D",
     preparing: "Tunaandaa shamba…",
     scroll: "Sogeza",
-    introTitle: "Karibu EMA Agriculture",
-    introBody: "Tunaandaa ziara ya 3D ya shamba letu la asilia — itachukua muda mfupi tu.",
-    introSkip: "Ruka uingie kwenye tovuti",
-    introSteps: ["Tunaandaa udongo…", "Tunapanda miche asilia…", "Tunawasha trekta…", "Parachichi zinaiva…", "Tunafungua kiwanda cha kufungashia…"],
+    introTitle: "Tunauza bidhaa asilia 100%, zilizolimwa kiasili Tanzania.",
+    introBody: "Tafadhali subiri kidogo, ziara ya 3D inapakia…",
     alts: ["Trekta la EMA likilima shamba", "Mavuno ya parachichi bustanini", "Kituo cha kufungasha cha EMA na malori ya usafirishaji", "Njia za usafirishaji kutoka Tanzania", "Mtandao wa ubia wa EMA"],
   },
 

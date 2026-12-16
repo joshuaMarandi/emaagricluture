@@ -225,9 +225,9 @@ Section and page headings are centred (`SectionHeading` defaults to `align="cent
   a normal order number, so the customer can track it on `/track`.
 - **Organic:** `organic` section in each `content/*.ts` (home section, "Organic" chip on product cards, product-page
   note, shop tagline). The wording avoids claiming a certification — add the certifier's name once you have one.
-- **Intro screen:** `components/sections/StoryIntro.tsx` covers the 3D story until the scene is ready (minimum
-  1.4 s on the first visit of a session, at most 20 s; hidden at once if the visitor scrolls or presses skip, or
-  if the device gets the lightweight 2D version). Copy: `hero.intro*` keys.
+- **Loading cover:** `components/sections/StoryIntro.tsx` shows one organic message and "please wait" while the 3D loads;
+  scrolling is locked until the scene has rendered, then it fades out (25 s safety limit; skipped on 2D-fallback devices).
+  Copy: `hero.introTitle` / `hero.introBody`.
 
 ## 8. Project structure
 
