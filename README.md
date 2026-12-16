@@ -147,6 +147,20 @@ enforced in `lib/orders.ts` (`NEXT_STATUSES`).
    only places to adjust.
 5. Adding another gateway = one file implementing `PaymentProvider` + one line in `index.ts`.
 
+### Several gateways at once (mobile money + cards)
+
+```
+PAYMENT_MOBILE_PROVIDER=payme      # M-Pesa, Mixx, Airtel Money, Halopesa via USSD push
+PAYMENT_CARD_PROVIDERS=payme,dpo   # card gateways; with more than one, the customer picks at checkout
+```
+Each gateway has its own webhook: `/api/payments/webhook/<id>` (listed in Admin → Settings).
+
+**DPO Pay** (`lib/payments/providers/dpo.ts`): `DPO_COMPANY_TOKEN`, `DPO_SERVICE_TYPE` (both from DPO),
+`DPO_SANDBOX=true` for testing. The customer pays on DPO's hosted page and is sent back to the order page;
+the status is always confirmed with DPO's `verifyToken` (also used for the push notification, so a forged
+call can't mark an order paid). Give DPO the URL `/api/payments/webhook/dpo` for payment notifications.
+If DPO's test host is not reachable, ask DPO for test credentials on the live host and leave `DPO_SANDBOX` unset.
+
 ## 6. The 3D story
 
 ```

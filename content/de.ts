@@ -495,6 +495,7 @@ export const de: Dictionary = {
     momoPlaceholder: "Wie Telefon oben, wenn leer",
     momoHint: "Sie erhalten auf diesem Telefon eine Aufforderung zur PIN-Eingabe.",
     cardNote: "Sie werden zur sicheren Seite unseres Zahlungspartners weitergeleitet, um Ihre Kartendaten einzugeben.",
+    cardGateway: "Mit Karte bezahlen über",
     testMode: "Testmodus:",
     testModeBody: "Zahlungen werden simuliert – es wird kein Geld abgebucht.",
     summary: "Bestellübersicht",

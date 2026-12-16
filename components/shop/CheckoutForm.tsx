@@ -25,7 +25,7 @@ const METHODS: Array<{ id: PaymentMethod; label: string; hint: string; color: st
 
 type Waiting = { number: string; token: string; instructions?: string; simulatorUrl?: string };
 
-export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
+export function CheckoutForm({ mockMode, cardGateways }: { mockMode: boolean; cardGateways: { id: string; name: string }[] }) {
   const router = useRouter();
   const params = useSearchParams();
   const items = useCart((s) => s.items);
@@ -38,6 +38,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
   const [country, setCountry] = useState<string>(HOME_COUNTRY);
   const [city, setCity] = useState("");
   const [method, setMethod] = useState<PaymentMethod>("mpesa");
+  const [gateway, setGateway] = useState(cardGateways[0]?.id ?? "");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(params.get("cancelled") ? t.cancelled : null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -93,7 +94,7 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
       items: items.map((i) => ({ variantId: i.variantId, quantity: i.quantity })),
       customer: { name: fd.get("name"), phone: fd.get("phone"), email: fd.get("email") ?? "" },
       delivery: { country, region: abroad ? "" : region, city: abroad ? city : "", address: fd.get("address"), notes: fd.get("notes") ?? "" },
-      payment: { method, phone: fd.get("payPhone") || fd.get("phone") },
+      payment: { method, phone: fd.get("payPhone") || fd.get("phone"), gateway: method === "card" ? gateway : undefined },
       website: fd.get("website") ?? "",
     };
     try {
@@ -296,7 +297,28 @@ export function CheckoutForm({ mockMode }: { mockMode: boolean }) {
                 />
               </div>
             ) : (
-              <p className="mt-5 text-sm text-muted">{t.cardNote}</p>
+              <div className="mt-5">
+                {cardGateways.length > 1 && (
+                  <fieldset className="mb-4">
+                    <legend className="label">{t.cardGateway}</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {cardGateways.map((g) => (
+                        <label
+                          key={g.id}
+                          className={cn(
+                            "cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-gold",
+                            gateway === g.id ? "border-forest bg-leaf-50 text-forest-deep" : "border-line bg-white text-muted hover:border-leaf-300",
+                          )}
+                        >
+                          <input type="radio" name="gateway" value={g.id} checked={gateway === g.id} onChange={() => setGateway(g.id)} className="sr-only" />
+                          {g.name}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                )}
+                <p className="text-sm text-muted">{t.cardNote}</p>
+              </div>
             )}
             {mockMode && (
               <p className="mt-4 rounded-xl bg-gold-soft px-4 py-2 text-sm text-forest-deep">

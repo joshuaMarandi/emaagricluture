@@ -7,17 +7,23 @@ import { site } from "@/lib/site";
 import { ShippingForm } from "@/components/admin/ShippingForm";
 import { getShippingSettings } from "@/lib/shipping-store";
 
+import { cardGateways, mobileProviderId } from "@/lib/payments";
+
 export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const me = await requireAdmin();
   const shipping = await getShippingSettings();
-  const provider = (process.env.PAYMENT_PROVIDER || "mock").toLowerCase();
+  const mobile = mobileProviderId();
+  const cards = cardGateways();
   const rows: Array<[string, string, boolean]> = [
     ["Data store", db().name === "supabase" ? "Supabase" : "Local JSON file (development only)", db().name === "supabase"],
     ["Admin auth", isSupabaseConfigured() ? "Supabase Auth + roles" : "Dev password (ADMIN_DEV_PASSWORD)", isSupabaseConfigured()],
-    ["Payment provider", provider, provider !== "mock"],
-    ["Webhook URL", `${site.url}/api/payments/webhook/${provider}`, true],
+    ["Mobile money (USSD push)", mobile, mobile !== "mock"],
+    ["Card payments", cards.map((c) => c.name).join(", ") || "None configured", cards.length > 0 && cards.every((c) => c.id !== "mock")],
+    ...[...new Set([mobile, ...cards.map((c) => c.id)])].map(
+      (id) => [`Webhook URL (${id})`, `${site.url}/api/payments/webhook/${id}`, true] as [string, string, boolean],
+    ),
     ["Site URL", site.url, !site.url.includes("localhost")],
     ["SMS / email", process.env.NOTIFY_WEBHOOK_URL ? "Webhook configured" : "Logged to server console (connect a provider)", Boolean(process.env.NOTIFY_WEBHOOK_URL)],
   ];

@@ -63,7 +63,7 @@ export const checkoutSchema = z
       .max(50),
     customer: z.object({ name, phone, email: optionalEmail }),
     delivery: delivery(),
-    payment: z.object({ method: z.enum(PAYMENT_METHODS), phone: z.string().optional() }),
+    payment: z.object({ method: z.enum(PAYMENT_METHODS), phone: z.string().optional(), gateway: z.string().max(20).optional() }),
     website: honeypot,
   })
   .superRefine((v, ctx) => {

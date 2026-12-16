@@ -5,7 +5,7 @@ import { db } from "@/lib/data";
 import type { Order, OrderStatus, OrderWithItems } from "@/lib/data/types";
 import { countryName, HOME_COUNTRY, shippingFee } from "@/lib/shipping";
 import { getShippingSettings } from "@/lib/shipping-store";
-import { getActiveProvider, getProvider, PaymentError, type WebhookEvent } from "@/lib/payments";
+import { getProvider, providerFor, PaymentError, type WebhookEvent } from "@/lib/payments";
 import { notify } from "@/lib/notifications";
 import { site } from "@/lib/site";
 import type { checkoutSchema, manualOrderSchema } from "@/lib/validation";
@@ -75,7 +75,7 @@ export async function placeOrder(input: z.output<typeof checkoutSchema>) {
   const total = subtotal + fee;
   const region = destinationLabel(input.delivery);
 
-  const provider = getActiveProvider();
+  const provider = providerFor(input.payment.method, input.payment.gateway);
   if (!provider.supports(input.payment.method)) throw new CheckoutError("This payment method isn't available right now.");
 
   const number = orderNumber();

@@ -495,6 +495,7 @@ export const fi: Dictionary = {
     momoPlaceholder: "Sama kuin yllä oleva puhelin, jos tyhjä",
     momoHint: "Saat tähän puhelimeen kehotteen syöttää PIN-koodisi.",
     cardNote: "Sinut ohjataan maksukumppanimme suojatulle sivulle syöttämään korttitietosi.",
+    cardGateway: "Maksa kortilla palvelussa",
     testMode: "Testitila:",
     testModeBody: "maksut ovat simuloituja — rahaa ei veloiteta.",
     summary: "Tilauksen yhteenveto",

@@ -495,6 +495,7 @@ export const sw: Dictionary = {
     momoPlaceholder: "Sawa na simu ya juu ukiacha wazi",
     momoHint: "Utapata ujumbe kwenye simu hii wa kuweka PIN yako.",
     cardNote: "Utapelekwa kwenye ukurasa salama wa mshirika wetu wa malipo kuweka taarifa za kadi yako.",
+    cardGateway: "Lipa kwa kadi kupitia",
     testMode: "Hali ya majaribio:",
     testModeBody: "malipo ni ya kuigiza — hakuna pesa itakayokatwa.",
     summary: "Muhtasari wa oda",

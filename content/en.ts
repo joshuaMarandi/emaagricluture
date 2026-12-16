@@ -573,6 +573,7 @@ export const en = {
     momoPlaceholder: "Same as phone above if left empty",
     momoHint: "You'll get a prompt on this phone to enter your PIN.",
     cardNote: "You'll be taken to our payment partner's secure page to enter your card details.",
+    cardGateway: "Pay by card with",
     testMode: "Test mode:",
     testModeBody: "payments are simulated — no money will be charged.",
     summary: "Order summary",
