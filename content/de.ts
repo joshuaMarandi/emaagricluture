@@ -140,6 +140,7 @@ export const de: Dictionary = {
     storyLabel: "Unsere Geschichte: Farm, Ernte, Verarbeitung, Export, Partnerschaft",
     stagesLabel: "Stationen der Geschichte",
     skip: "3D-Geschichte überspringen",
+    skipStory: "Geschichte überspringen",
     preparing: "Die Farm wird vorbereitet…",
     scroll: "Scrollen",
     introTitle: "Wir verkaufen 100 % Bio-Produkte, natürlich angebaut in Tansania.",

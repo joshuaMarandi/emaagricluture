@@ -194,6 +194,21 @@ public/story/*.webp                          real 3D stills: instant poster + 2D
 - Rendering pauses when the story is off-screen or the tab is hidden.
 - Brand colours for 3D come from `lib/brand.ts` (keep in sync with `app/globals.css`).
 
+### 3D or video (Admin → Settings → Home page hero)
+
+The hero can show either the 3D story or a filmed story video; admins switch it in
+**Admin → Settings → Home page hero** (stored in `site_content` under `hero_display`, default `3d`).
+
+- Video files live in `public/video/`: `hero-d.mp4` (16:9, wide screens), `hero-m.mp4` (9:16 centre
+  crop, phones) and `hero-poster-d.webp` / `hero-poster-m.webp` (first frame, painted instantly).
+- `components/sections/HeroVideo.tsx` downloads the right cut after page load and scrubs it with the
+  scroll position. `STAGE_TIMES` there maps each story stage to a second in the film — **re-time it if
+  you replace the video**.
+- Encode replacements without audio and with short keyframe intervals so scrubbing stays smooth:
+  `ffmpeg -i in.mp4 -an -c:v libx264 -preset slower -crf 30 -pix_fmt yuv420p -g 24 -keyint_min 24 -sc_threshold 0 -bf 0 -movflags +faststart public/video/hero-d.mp4`
+  (add `-vf "crop=ih*9/16:ih"` for the phone cut). Aim for ≤ 8 MB wide, ≤ 3 MB phone.
+- In video mode the 3D bundle and the loading cover are not loaded at all.
+
 ## 7. Design tokens
 
 Defined once in `app/globals.css` (`:root` CSS variables, exposed to Tailwind via `@theme`).

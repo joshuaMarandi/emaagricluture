@@ -140,6 +140,7 @@ export const sw: Dictionary = {
     storyLabel: "Safari yetu: shamba, mavuno, usindikaji, usafirishaji, ubia",
     stagesLabel: "Hatua za safari",
     skip: "Ruka safari ya 3D",
+    skipStory: "Ruka safari",
     preparing: "Tunaandaa shamba…",
     scroll: "Sogeza",
     introTitle: "Tunauza bidhaa asilia 100%, zilizolimwa kiasili Tanzania.",

@@ -16,6 +16,7 @@ import { CheckoutError, createManualOrder, setOrderStatus } from "@/lib/orders";
 import { manualOrderSchema } from "@/lib/validation";
 import { normalizeShipping, shippingSchema, ZONE_IDS } from "@/lib/shipping";
 import { SHIPPING_KEY } from "@/lib/shipping-store";
+import { HERO_MODE_KEY, isHeroMode } from "@/lib/hero-mode";
 import { TZ_REGIONS } from "@/lib/delivery";
 import { getDictionary } from "@/lib/i18n";
 
@@ -119,6 +120,15 @@ export async function saveShippingAction(_prev: ActionState, formData: FormData)
   await db().setContent(SHIPPING_KEY, normalizeShipping(parsed.data));
   revalidatePath("/", "layout");
   return { ok: true, message: "Shipping prices saved — checkout uses them immediately." };
+}
+
+export async function saveHeroModeAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  await requireAdmin();
+  const mode = formData.get("mode");
+  if (!isHeroMode(mode)) return { error: "Choose 3D animation or Video." };
+  await db().setContent(HERO_MODE_KEY, { mode });
+  revalidatePath("/", "layout");
+  return { ok: true, message: mode === "video" ? "Home page now shows the video." : "Home page now shows the 3D animation." };
 }
 
 /* -------------------------------- products -------------------------------- */

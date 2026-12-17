@@ -14,17 +14,20 @@ import { getLenis } from "@/components/layout/SmoothScroll";
 import { cn } from "@/lib/format";
 import type { EditableContent } from "@/content/en";
 import { StoryIntro } from "./StoryIntro";
+import { HeroVideo } from "./HeroVideo";
+import type { HeroMode } from "@/lib/hero-mode";
 
 gsap.registerPlugin(ScrollTrigger);
 
 const StoryCanvas = dynamic(() => import("@/components/3d/StoryCanvas"), { ssr: false });
 
-type Props = { hero: EditableContent["hero"]; story: EditableContent["story"] };
+type Props = { hero: EditableContent["hero"]; story: EditableContent["story"]; mode?: HeroMode };
 
 /** Vh per stage transition. Total track = (STAGE_COUNT) * STAGE_VH. */
 const STAGE_VH = 100;
 
-export function HeroStory({ hero, story }: Props) {
+export function HeroStory({ hero, story, mode = "3d" }: Props) {
+  const video = mode === "video";
   const track = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
   const progress = useMotionValue(0);
@@ -53,6 +56,7 @@ export function HeroStory({ hero, story }: Props) {
 
   // 1. pick a quality tier on the client
   useEffect(() => {
+    if (video) return; // the video needs no 3D bundle
     const t = detectTier();
     useStoryUI.getState().setTier(t);
     if (t === "low") return;
@@ -68,7 +72,7 @@ export function HeroStory({ hero, story }: Props) {
     }
     window.addEventListener("load", start, { once: true });
     return () => window.removeEventListener("load", start);
-  }, []);
+  }, [video]);
 
   // 3. scroll → progress
   useEffect(() => {
@@ -121,7 +125,7 @@ export function HeroStory({ hero, story }: Props) {
   };
 
   const fallback = tierKnown && tier === "low";
-  const introVisible = !revealed && !timedOut && !fallback;
+  const introVisible = !video && !revealed && !timedOut && !fallback;
 
   useEffect(() => {
     if (!introVisible) return;
@@ -158,12 +162,16 @@ export function HeroStory({ hero, story }: Props) {
       <div ref={track} className="pointer-events-none absolute inset-x-0 top-0" style={{ height: `${STAGE_COUNT * STAGE_VH}svh` }} />
 
       <div className="sticky top-0 h-svh w-full overflow-hidden">
-        {/* poster: paints instantly, fades when 3D is ready */}
-        <div className={cn("absolute inset-0 transition-opacity duration-1000", ready && !fallback ? "opacity-0" : "opacity-100")}>
-          {fallback ? <FallbackArt progress={progress} /> : <PosterArt />}
-        </div>
+        {video ? (
+          <HeroVideo progress={progress} active={inView} />
+        ) : (
+          /* poster: paints instantly, fades when 3D is ready */
+          <div className={cn("absolute inset-0 transition-opacity duration-1000", ready && !fallback ? "opacity-0" : "opacity-100")}>
+            {fallback ? <FallbackArt progress={progress} /> : <PosterArt />}
+          </div>
+        )}
 
-        {loadCanvas && !fallback && (
+        {!video && loadCanvas && !fallback && (
           <div className={cn("absolute inset-0 transition-opacity duration-1000", ready ? "opacity-100" : "opacity-0")}>
             <StoryCanvas active={inView} onReady={() => useStoryUI.getState().setReady(true)} />
           </div>
@@ -171,7 +179,10 @@ export function HeroStory({ hero, story }: Props) {
 
         <StoryIntro visible={introVisible} progress={loadProgress} />
 
-        {/* legibility scrims */}
+        {/* legibility scrims (the film is busier than the 3D framing, so it gets an extra left fade) */}
+        {video && (
+          <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-[62%] bg-gradient-to-r from-cream/90 via-cream/60 to-transparent max-md:hidden" />
+        )}
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_75%_at_0%_50%,rgba(255,252,243,0.85)_0%,rgba(255,252,243,0.35)_42%,rgba(255,252,243,0)_64%)] max-md:hidden" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-cream via-cream/85 to-transparent md:hidden" />
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-cream/70 to-transparent" />
@@ -218,9 +229,9 @@ export function HeroStory({ hero, story }: Props) {
         {/* bottom bar: loader / scroll hint / skip */}
         <div className="absolute inset-x-0 bottom-5 z-10 flex items-center justify-between gap-3 px-4 sm:px-8">
           <button type="button" onClick={skip} className="btn btn-ghost !min-h-10 !px-4 text-xs">
-            <ChevronsDown className="size-4" aria-hidden /> {t.hero.skip}
+            <ChevronsDown className="size-4" aria-hidden /> {video ? t.hero.skipStory : t.hero.skip}
           </button>
-          {!fallback && !ready && loadCanvas && !introVisible && (
+          {!video && !fallback && !ready && loadCanvas && !introVisible && (
             <div className="glass flex items-center gap-3 rounded-full px-4 py-2 text-xs font-medium text-forest-deep" role="status" aria-live="polite">
               <span>{t.hero.preparing}</span>
               <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-leaf-100">
@@ -229,7 +240,7 @@ export function HeroStory({ hero, story }: Props) {
               <span className="tabular-nums">{Math.round(loadProgress * 100)}%</span>
             </div>
           )}
-          {(ready || fallback) && stage === 0 && (
+          {(video || ready || fallback) && stage === 0 && (
             <motion.div
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}

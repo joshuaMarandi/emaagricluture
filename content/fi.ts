@@ -140,6 +140,7 @@ export const fi: Dictionary = {
     storyLabel: "Tarinamme: tila, sato, jalostus, vienti, kumppanuus",
     stagesLabel: "Tarinan vaiheet",
     skip: "Ohita 3D-tarina",
+    skipStory: "Ohita tarina",
     preparing: "Valmistellaan tilaa…",
     scroll: "Vieritä",
     introTitle: "Myymme 100 % luomutuotteita, luonnollisesti kasvatettuja Tansaniassa.",

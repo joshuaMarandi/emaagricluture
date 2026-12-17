@@ -6,6 +6,8 @@ import { RoleForm } from "@/components/admin/RoleForm";
 import { site } from "@/lib/site";
 import { ShippingForm } from "@/components/admin/ShippingForm";
 import { getShippingSettings } from "@/lib/shipping-store";
+import { HeroModeForm } from "@/components/admin/HeroModeForm";
+import { getHeroMode } from "@/lib/hero-mode";
 
 import { cardGateways, mobileProviderId } from "@/lib/payments";
 
@@ -13,7 +15,7 @@ export const metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   const me = await requireAdmin();
-  const shipping = await getShippingSettings();
+  const [shipping, heroMode] = await Promise.all([getShippingSettings(), getHeroMode()]);
   const mobile = mobileProviderId();
   const cards = cardGateways();
   const rows: Array<[string, string, boolean]> = [
@@ -30,6 +32,9 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-6">
       <h1 className="font-display text-4xl text-forest-deep">Settings</h1>
+      <Card title="Home page hero">
+        <HeroModeForm mode={heroMode} />
+      </Card>
       <Card title="Shipping prices">
         <ShippingForm settings={shipping} />
       </Card>

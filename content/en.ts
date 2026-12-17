@@ -192,6 +192,7 @@ export const en = {
     storyLabel: "Our story: farm, harvest, process, export, partner",
     stagesLabel: "Story stages",
     skip: "Skip 3D story",
+    skipStory: "Skip story",
     preparing: "Preparing the farm…",
     scroll: "Scroll",
     introTitle: "We sell 100% organic products, grown naturally in Tanzania.",
